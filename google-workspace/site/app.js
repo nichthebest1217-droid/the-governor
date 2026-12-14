@@ -128,7 +128,7 @@
     const pick = (refs) => (refs || []).map((r) => byId.get(String(r || '').split('/').pop())).filter(Boolean);
     const sectionArticles = (slug) => articles.filter((a) => a.section === slug || (a.secondarySections || []).indexOf(slug) >= 0);
     // In December the pages wear their Christmas decorations (christmas.js); the rest of the year there is no season.
-    const season = options && options.season ? options.season({ articles: articles, byId: byId, url: url, link: link, esc: esc, coverImages: coverImages, coverMedia: coverMedia, summary: summary, formatDate: formatDate, authorsOf: authorsOf, byline: byline }) : null;
+    const season = options && options.season ? options.season({ articles: articles, byId: byId, url: url, link: link, esc: esc, storyCard: storyCard }) : null;
     let festive = false; // the page being drawn wears them
     let dressable = false; // it may (not a story about a loss)
 
@@ -172,7 +172,7 @@
       } else {
         body = '<div class="row-' + Math.min(4, Math.max(2, rest.length)) + '">' + rest.map((a) => storyCard(a, { size: 'small', image: false, kicker: a.kind === 'editorial', heading: 'h3', dekLength: 200 })).join('') + '</div>';
       }
-      return '<section class="wrap band" aria-labelledby="band-' + slug + '"><div class="band-head"><h2 id="band-' + slug + '">' + (festive ? season.ornament(slug) : '') + link('/' + slug + '/', esc(label)) + '</h2>'
+      return '<section class="wrap band" aria-labelledby="band-' + slug + '"><div class="band-head"><h2 id="band-' + slug + '">' + link('/' + slug + '/', esc(label)) + '</h2>'
         + link('/' + slug + '/', 'View all', ' class="more-link" aria-label="View all ' + esc(label) + '"') + '</div>' + body + '</section>';
     }
 
@@ -309,7 +309,6 @@
         + (latest.length ? '<section class="band" aria-labelledby="latest-head"><div class="band-head"><h2 id="latest-head">Latest</h2>' + link('/archives/', 'All articles', ' class="more-link"') + '</div>'
           + '<div class="row-4">' + latest.map((a) => storyCard(a, { size: 'small', image: false, dekLength: 190 })).join('') + '</div></section>' : '')
         + '</div>';
-      if (festive) out += season.calendar();
       if (picks.length) {
         out += '<section class="picks" aria-labelledby="picks-head"><div class="wrap"><div class="band-head"><h2 id="picks-head">Editors’ Picks</h2></div>'
           + '<div class="row-4 uniform">' + picks.map((a) => storyCard(a, { size: 'small', dekLength: 150, sizes: '(min-width: 1024px) 290px, 50vw' })).join('') + '</div></div></section>';
@@ -330,6 +329,7 @@
             }).join('') + '</div></div>' : '')
           + '</div></section>';
       }
+      if (festive) out += season.calendar();
       out += '<section class="join" aria-labelledby="join-head"><div class="wrap join-inner"><div><h2 id="join-head">Write for The Governor</h2>'
         + '<p>The paper is made by students, for the whole Academy. Pitch a story, send a tip, or write a letter to the editors.</p></div>'
         + '<div class="actions">' + link('/join/', 'Join the staff', ' class="button"') + link('/contact/', 'Submit a tip or letter', ' class="button ghost"') + '</div></div></section>';

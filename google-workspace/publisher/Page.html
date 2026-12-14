@@ -460,9 +460,8 @@ html.xmas .utility .left b { color: var(--pine); font-weight: 650; }
 .site-footer .xm-toggle:hover { color: #fff; }
 
 /* the string of lights */
-.xm-lights { height: 46px; margin-top: -2px; overflow: hidden; position: relative; z-index: 2; }
-.xm-lights svg { display: block; width: 100%; height: 100%; }
-.xm-lights .glow { fill: currentColor; opacity: 0.13; }
+.xm-lights { height: 50px; margin-top: -2px; overflow: hidden; position: relative; z-index: 2; }
+.xm-lights svg { display: block; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); max-width: none; }
 .xm-lights .glass { fill: currentColor; }
 .xm-lights .c0 { color: #cf2437; } .xm-lights .c1 { color: #e9aa35; } .xm-lights .c2 { color: #21815b; } .xm-lights .c3 { color: #e9aa35; }
 .xm-lights .bulb { animation: xm-twinkle 4.2s ease-in-out infinite; animation-delay: calc(-1 * var(--d)); }
@@ -482,15 +481,8 @@ html.xmas .package { padding-top: 1.75rem; }
 /* section heads */
 html.xmas .band-head { border-top: 2px solid var(--berry); box-shadow: inset 0 2px 0 var(--paper), inset 0 4px 0 var(--pine); padding-top: 0.85rem; }
 html.xmas .picks .band-head { border-top: 0; box-shadow: none; padding-top: 0; }
-html.xmas .band-head { align-items: center; }
-html.xmas .band-head h2 { display: flex; align-items: center; gap: 0.5rem; }
-.xm-icon { width: 1.5rem; height: 1.5rem; flex: none; }
 html.xmas .more-link::after { color: var(--pine); }
 html.xmas .rail .story:nth-child(even) .kicker { color: var(--pine); }
-html.xmas .button { background: var(--pine); border-color: var(--pine); }
-html.xmas .button:hover { background: var(--berry); border-color: var(--berry); }
-html.xmas .button.ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
-html.xmas .button.ghost:hover { background: var(--pine); border-color: var(--pine); color: #fff; }
 
 /* a sprig of holly where an article ends */
 html.xmas .article-foot { position: relative; margin-top: clamp(3rem, 5vw, 4rem); padding-top: 1.8rem; }
@@ -502,101 +494,41 @@ html.xmas .article-foot::before {
 /* the footer, with the woods behind campus on top of it */
 html.xmas .site-footer { position: relative; background: linear-gradient(var(--pine-deep), #0d1612); color: #b5beb8; }
 html.xmas .site-footer .fine { border-top-color: #2b3d34; color: #8b9890; }
-.xm-trees { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: clamp(64px, 8vw, 120px); pointer-events: none; overflow: hidden; }
+.xm-trees { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: max(64px, 7.5vw); pointer-events: none; overflow: hidden; }
 .xm-trees svg { display: block; width: 100%; height: 100%; }
-html.xmas main { padding-bottom: clamp(5rem, 9vw, 9rem); }
+html.xmas main { padding-bottom: calc(max(64px, 7.5vw) + 2rem); }
 html.xmas main:has(> .join) { padding-bottom: 0; }
-html.xmas .join-inner { padding-bottom: clamp(6.500rem, 11vw, 10.500rem); }
+html.xmas .join-inner { padding-bottom: calc(max(64px, 7.5vw) + 2.5rem); }
 .spark { animation: xm-twinkle 3s ease-in-out infinite; animation-delay: calc(-1 * var(--d)); }
 
-/* ---------- Twenty-four windows: the Advent calendar ---------- */
-.xm-calendar { position: relative; overflow: hidden; margin-bottom: 2rem; color: #eef3f1; background: linear-gradient(#0b1a2a 0%, #14303f 46%, #2a5060 74%, #6f95a3 100%); isolation: isolate; }
-.xm-sky { position: absolute; inset: 0; z-index: -2; }
-.xm-sky i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: 0.85; animation: xm-twinkle 5s ease-in-out infinite; animation-delay: calc(-1 * var(--d)); }
-.xm-moon { position: absolute; left: 41%; top: 2.2rem; width: 3.6rem; height: 3.6rem; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffdf2 0 45%, #f0e8cb 100%); box-shadow: 0 0 2.5rem 0.6rem rgb(255 246 214 / 0.32); }
-.xm-ground { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 190px; z-index: -1; }
-.xm-flurry { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
-.xm-scene { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: end; padding-block: clamp(2.5rem, 5vw, 4rem) 3.6rem; }
-.xm-kicker { font: 600 0.6875rem/1.2 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: #f3c766; }
-.xm-side { align-self: center; min-width: 0; position: relative; z-index: 3; }
-.xm-side h2 { font-size: var(--step-5); line-height: 1; margin-top: 0.7rem; color: #fff; letter-spacing: -0.02em; }
-.xm-intro { margin-top: 0.8rem; max-width: 27rem; font-size: 1.0625rem; line-height: 1.5; color: #d4e0e2; }
+/* ---------- the Advent calendar: a house in ink, its windows the days ---------- */
+.xm-calendar .band-head .meta { font-size: 0.8125rem; }
+.xm-calendar .feature { display: flex; flex-direction: column; gap: 0.6rem; }
+.xm-calendar .feature .story { flex: 1 1 auto; height: auto; }
+.xm-calendar .list { justify-content: center; }
+.xm-house { --line: 1.5px; max-width: 42rem; width: 100%; margin-inline: auto; border-bottom: var(--line) solid var(--ink); padding-inline: 2.5%; }
+.xm-roof { display: block; width: 105.26%; max-width: none; margin: 0 -2.63% -1px; overflow: visible; }
+.xm-roof path { fill: none; stroke: var(--ink); stroke-width: 1.5px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.xm-roof .xm-fill { fill: var(--paper); }
+.xm-walls { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: clamp(0.7rem, 1.6vw, 1.15rem) clamp(0.6rem, 2vw, 1.6rem); padding: clamp(0.9rem, 2vw, 1.4rem) clamp(0.8rem, 2.4vw, 1.7rem) 0; border-inline: var(--line) solid var(--ink); }
+.xm-day { appearance: none; position: relative; aspect-ratio: 5 / 6; padding: 0; border: 1px solid #d3cfc6; background: var(--paper); color: #a8a39a; font: 500 0.875rem/1 var(--font-ui); font-variant-numeric: tabular-nums; cursor: default; transition: background 0.15s, color 0.15s; }
+.xm-day.open { border: var(--line) solid var(--ink); color: var(--ink); cursor: pointer; }
+.xm-day.open:hover { background: var(--ink); color: var(--paper); }
+.xm-day[aria-pressed='true'], .xm-day[aria-pressed='true']:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.xm-door { grid-column: 1 / -1; justify-self: center; width: clamp(2.6rem, 9%, 3.4rem); aspect-ratio: 5 / 8; border-bottom: 0; margin-top: 0.2rem; }
+.xm-door.open { border-bottom: 0; }
+.xm-door::after { content: ''; position: absolute; right: 14%; top: 58%; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+/* one rule, not two, between the print edition and the calendar */
+html.xmas .band:has(+ .xm-calendar) { padding-bottom: 0.5rem; }
+html.xmas .band:has(+ .xm-calendar) .print-callout { border-bottom: 0; }
+.xm-calendar .caption { max-width: 42rem; width: 100%; margin-inline: auto; }
 
-/* the story behind the window, on the paper's own stock */
-.xm-card { margin-top: 1.5rem; background: var(--paper); color: var(--ink); padding: 1.1rem 1.2rem 1.25rem; box-shadow: 0 22px 44px -18px rgb(0 0 0 / 0.65); transform: rotate(-0.7deg); transform-origin: 20% 0; }
-.xm-card.turn { animation: xm-turn 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
-@keyframes xm-turn { from { opacity: 0; transform: rotate(-3.500deg) translateY(14px); } }
-.xm-date { font: 600 0.6875rem/1.2 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
-.xm-photo { display: block; margin-top: 0.8rem; height: clamp(9rem, 15vw, 12rem); overflow: hidden; background: var(--paper-deep); }
-.xm-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
-.xm-card h3 { font-size: 1.5rem; margin-top: 0.8rem; line-height: 1.12; }
-.xm-card h3 a { text-decoration: none; }
-.xm-card h3 a:hover { color: var(--accent-ink); }
-.xm-dek { margin-top: 0.5rem; color: var(--ink-soft); line-height: 1.48; }
-.xm-card .meta { margin-top: 0.6rem; }
-.xm-read { display: inline-block; margin-top: 0.8rem; font: 600 0.8125rem var(--font-ui); color: var(--pine); text-underline-offset: 0.3em; }
-.xm-wait { margin: -1.1rem -1.2rem 1rem; padding: 0.65rem 1.2rem; background: #f2dfae; font: 550 0.8125rem/1.4 var(--font-ui); color: #43320d; }
-
-/* the house */
-.xm-house { position: relative; width: 100%; max-width: 43rem; margin-inline: auto; }
-.xm-roof { display: block; width: 106%; margin: 0 -3% -2.2%; position: relative; z-index: 2; overflow: visible; }
-.xm-smoke { opacity: 0.4; animation: xm-smoke 6s ease-in-out infinite; }
-@keyframes xm-smoke { 0%, 100% { transform: translate(0, 0); opacity: 0.4; } 50% { transform: translate(3px, -5px); opacity: 0.18; } }
-.xm-star { filter: drop-shadow(0 0 7px rgb(255 216 120 / 0.9)); }
-.xm-facade { position: relative; padding: 6.500% 4% 0; background: repeating-linear-gradient(rgb(60 88 104 / 0.2) 0 1px, transparent 1px 9px), linear-gradient(90deg, #a9bcc6, #d5e0e4 45%, #b4c5ce); box-shadow: inset 11px 0 0 #e6eef1, inset -11px 0 0 #e6eef1; }
-.xm-windows { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: clamp(0.8rem, 2.2vw, 1.4rem) 0; }
-.xm-window { appearance: none; position: relative; width: 100%; aspect-ratio: 1 / 1.08; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: #c3d2da; -webkit-tap-highlight-color: transparent; }
-.xm-window::before, .xm-window::after { content: ''; position: absolute; top: 0; bottom: 7%; width: 15%; background: repeating-linear-gradient(#1b4435 0 3px, #245743 3px 5px); border-radius: 1px; }
-.xm-window::before { left: 8%; } .xm-window::after { right: 8%; }
-.xm-glass { position: absolute; left: 25%; right: 25%; top: 0; bottom: 7%; background: linear-gradient(160deg, #1c3443, #10222e 60%, #1a3140); border: 2px solid #f4f8f9; box-shadow: 0 1px 0 #7f97a4; overflow: hidden; transition: background 0.3s; }
-.xm-glass i { position: absolute; background: #f4f8f9; opacity: 0.92; }
-.xm-glass i:nth-child(1) { left: calc(50% - 0.5px); top: 36%; bottom: 0; width: 1px; }
-.xm-glass i:nth-child(2) { top: 36%; left: 0; right: 0; height: 2px; }
-.xm-glass i:nth-child(3) { top: 57%; left: 0; right: 0; height: 1px; }
-.xm-glass i:nth-child(4) { top: 78%; left: 0; right: 0; height: 1px; }
-/* snow on the sill */
-.xm-candle { position: absolute; left: 20%; right: 20%; bottom: 1%; height: 11%; background: #fff; border-radius: 45% 55% 20% 20% / 90% 90% 20% 20%; box-shadow: 0 1.5px 0 #9db1bd; }
-.xm-num { position: absolute; left: 25%; right: 25%; top: 6%; text-align: center; font: 650 clamp(0.6875rem, 1.1vw, 0.9375rem)/1.5 var(--font-ui); font-variant-numeric: tabular-nums; z-index: 1; }
-.xm-window.lit { color: #4a2703; }
-.xm-window.lit .xm-glass { background: radial-gradient(circle at 50% 66%, #fff6cf 0 10%, #ffd877 38%, #f2a22f 100%); box-shadow: 0 1px 0 #7f97a4, 0 0 16px 3px rgb(255 196 92 / 0.55); }
-.xm-window.lit .xm-num { text-shadow: 0 0 5px #ffeab0, 0 0 2px #ffeab0; }
-/* a candle in every lit window, as New England does it */
-.xm-window.lit .xm-candle::before { content: ''; position: absolute; left: calc(50% - 2px); bottom: 88%; width: 4px; height: clamp(8px, 1.1vw, 13px); background: #fffdf5; box-shadow: 0 0 0 0.75px #a9742a; }
-.xm-window.lit .xm-candle::after { content: ''; position: absolute; left: calc(50% - 3.5px); bottom: calc(88% + clamp(8px, 1.1vw, 13px)); width: 7px; height: 12px; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; background: radial-gradient(circle at 50% 72%, #fff 0 18%, #ffc833 46%, #f0641a 100%); transform-origin: 50% 100%; animation: xm-flame 2.6s ease-in-out infinite; animation-delay: calc(-1 * var(--d)); }
-@keyframes xm-flame { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(0.9, 1.12) rotate(-3deg); } 65% { transform: scale(1.06, 0.92) rotate(3deg); } }
-/* a wreath goes up on the windows this reader has opened */
-.xm-wreath { display: none; position: absolute; left: 50%; top: 27%; width: 31%; aspect-ratio: 1; transform: translateX(-50%); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='11.600' r='7.400' fill='none' stroke='%23184a36' stroke-width='6'/%3E%3Ccircle cx='12' cy='11.600' r='7.400' fill='none' stroke='%232f8263' stroke-width='6' stroke-dasharray='2.600 2.900'/%3E%3Cg fill='%23d4293d'%3E%3Ccircle cx='6' cy='7.600' r='1.700'/%3E%3Ccircle cx='18' cy='7.900' r='1.700'/%3E%3Ccircle cx='12' cy='4.200' r='1.700'/%3E%3Cpath d='M12 18.500c-2.600-3-6.400-2-5.600.6.700 2.200 4 1.700 5.600-.6zm0 0c2.600-3 6.400-2 5.600.6-.7 2.200-4 1.700-5.600-.6z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; z-index: 2; }
-.xm-window.seen .xm-wreath { display: block; }
-.xm-window.lit:hover .xm-glass, .xm-window.open .xm-glass { border-color: #fff; box-shadow: 0 0 0 2px var(--berry), 0 0 26px 8px rgb(255 206 110 / 0.8); }
-.xm-window.today .xm-glass { animation: xm-today 2.8s ease-in-out infinite; }
-@keyframes xm-today { 50% { box-shadow: 0 0 0 2px var(--berry), 0 0 34px 12px rgb(255 214 128 / 0.95); } }
-.xm-window:focus-visible, .xm-door:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.xm-window[aria-disabled='true'], .xm-door[aria-disabled='true'] { cursor: default; }
-.wait { animation: xm-wait 0.4s; }
-@keyframes xm-wait { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
-.xm-porch { display: flex; align-items: flex-end; justify-content: center; gap: 2.5%; margin-top: 4.500%; }
-.xm-door { appearance: none; border: 0; background: none; padding: 0; width: 17%; min-width: 4.6rem; cursor: pointer; position: relative; z-index: 1; }
-.xm-door svg { display: block; width: 100%; }
-.xm-fan { fill: #17303d; } .xm-door.lit .xm-fan { fill: #ffd77e; }
-.xm-door.open { filter: drop-shadow(0 0 16px rgb(255 206 110 / 0.8)); }
-.xm-lantern { width: clamp(9px, 1.3vw, 13px); aspect-ratio: 1 / 1.7; margin-bottom: 9%; border: 2px solid #22303a; border-radius: 3px 3px 2px 2px; background: #ffd98a; box-shadow: 0 0 18px 6px rgb(255 205 110 / 0.6); }
-.xm-bush { flex: 0 1 24%; height: clamp(1.8rem, 4vw, 2.9rem); border-radius: 48% 52% 8% 8% / 80% 80% 8% 8%; background: radial-gradient(circle at 18% 60%, #ffd45e 0 2px, transparent 2.500px), radial-gradient(circle at 36% 42%, #e2485a 0 2px, transparent 2.500px), radial-gradient(circle at 54% 66%, #ffd45e 0 2px, transparent 2.500px), radial-gradient(circle at 70% 44%, #8fe0b5 0 2px, transparent 2.500px), radial-gradient(circle at 86% 68%, #ffd45e 0 2px, transparent 2.500px), linear-gradient(#fff 0 24%, #24523f 26%); }
-
-@media (max-width: 1023px) {
-  .xm-scene { grid-template-columns: 1fr; gap: 2.5rem; }
-  .xm-side { max-width: 36rem; margin-inline: auto; width: 100%; }
-  .xm-moon { left: auto; right: 2rem; }
-}
-@media (max-width: 767px) { html.xmas .site-header { border-bottom: 0; } .xm-lights { border-top: 2px solid var(--berry); box-shadow: inset 0 2px 0 var(--paper), inset 0 4px 0 var(--pine); height: 48px; padding-top: 4px; margin-top: 0; } }
+@media (max-width: 767px) { html.xmas .site-header { border-bottom: 0; } .xm-lights { border-top: 2px solid var(--berry); box-shadow: inset 0 2px 0 var(--paper), inset 0 4px 0 var(--pine); height: 55px; margin-top: 0; } }
 @media (max-width: 599px) {
-  .xm-windows { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.9rem 0; }
-  .xm-facade { padding-inline: 5%; }
-  .xm-scene { padding-bottom: 2.6rem; }
-  .xm-ground { height: 130px; }
+  .xm-walls { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .xm-cap::before { height: 22px; top: -8px; background-size: 310px 22px; }
-  .xm-moon { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .xm-snow, .xm-flurry { display: none; } }
+@media (prefers-reduced-motion: reduce) { .xm-snow { display: none; } }
 @media print {
   .xm-snow, .xm-lights, .xm-calendar, .xm-trees, .xm-toggle, .xm-cap::before { display: none !important; }
   html.xmas body::before { display: none; }
@@ -676,9 +608,9 @@ html.xmas .join-inner { padding-bottom: clamp(6.500rem, 11vw, 10.500rem); }
   const f1 = (n) => n.toFixed(1);
 
   // ---- drawings ----------------------------------------------------------------------------
-  /** A string of lights hung under the sections, swag by swag. */
+  /** A string of lights hung under the sections, swag by swag: always at this size, and long enough for any screen (the middle shows). */
   function lights() {
-    const swags = 10, span = 124, sag = 19, each = 5;
+    const swags = 42, span = 124, sag = 19, each = 5;
     const y = (t) => 5 + sag * 4 * t * (1 - t);
     let wire = '', bulbs = '';
     range(swags).forEach((s) => {
@@ -688,23 +620,11 @@ html.xmas .join-inner { padding-bottom: clamp(6.500rem, 11vw, 10.500rem); }
         const t = (b + 0.5) / each, n = s * each + b;
         const lean = (0.5 - t) * -26;
         bulbs += '<g class="bulb c' + (n % 4) + '" style="--d:' + f1(chance(n) * 4) + 's" transform="translate(' + f1(x0 + span * t) + ' ' + f1(y(t)) + ') rotate(' + f1(lean) + ')">'
-          + '<circle class="glow" cy="10" r="13"/><rect x="-2.2" y="-1" width="4.4" height="4.6" rx="0.8" fill="#26382f"/><path class="glass" d="M0 3.4C3.7 3.4 4.6 7.2 3.6 10.4 2.8 13 1.2 15.4 0 16.4-1.2 15.4-2.8 13-3.6 10.4-4.6 7.2-3.7 3.4 0 3.4Z"/><path d="M-1.6 6.2C-2.2 7.6-2 9.2-1.5 10.4" stroke="#fff" stroke-width="0.9" stroke-linecap="round" fill="none" opacity="0.75"/></g>';
+          + '<rect x="-2.2" y="-1" width="4.4" height="4.6" rx="0.8" fill="#26382f"/><path class="glass" d="M0 3.4C3.7 3.4 4.6 7.2 3.6 10.4 2.8 13 1.2 15.4 0 16.4-1.2 15.4-2.8 13-3.6 10.4-4.6 7.2-3.7 3.4 0 3.4Z"/></g>';
       });
     });
-    return '<div class="xm-lights" aria-hidden="true"><svg viewBox="0 0 1240 46" preserveAspectRatio="xMidYMin slice" focusable="false"><path d="' + wire + '" fill="none" stroke="#26382f" stroke-width="1.5"/>' + bulbs + '</svg></div>';
+    return '<div class="xm-lights" aria-hidden="true"><svg width="' + swags * span + '" height="50" viewBox="0 0 ' + swags * span + ' 50" focusable="false"><path d="' + wire + '" fill="none" stroke="#26382f" stroke-width="1.5"/>' + bulbs + '</svg></div>';
   }
-
-  /** A small ornament beside each section's name. */
-  const ICONS = {
-    news: '<path d="M12 4.2c-3.5 0-5.4 2.6-5.6 5.9-.2 3.4-.9 5-2.2 6.5h15.6c-1.3-1.5-2-3.1-2.2-6.5-.2-3.3-2.1-5.9-5.6-5.9z" fill="#d9a441"/><path d="M4.2 16.6h15.6" stroke="#a87722" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="19.4" r="1.9" fill="#a87722"/><path d="M12 4.4c-1.6-2.6-4.4-2.6-4.4-.9 0 1.5 2.6 1.7 4.4.9zM12 4.4c1.6-2.6 4.4-2.6 4.4-.9 0 1.5-2.6 1.7-4.4.9z" fill="#b3202f"/>',
-    opinion: '<path d="M11.6 13.4C8.800 8.300 4.700 7.500 2.300 9.100c1.500.6 1.700 1.700 1.400 2.900 1.500-.1 2.300.6 2.500 1.800 1.900-1.100 3.800-1 5.400-.4z" fill="#1f5a43"/><path d="M12.400 13.400c2.800-5.100 6.900-5.900 9.300-4.300-1.500.6-1.700 1.700-1.400 2.900-1.500-.1-2.300.6-2.500 1.800-1.900-1.100-3.800-1-5.400-.4z" fill="#2c7a5b"/><circle cx="9.900" cy="15.900" r="2.300" fill="#c5283a"/><circle cx="14.200" cy="15.900" r="2.300" fill="#b3202f"/><circle cx="12" cy="19" r="2.300" fill="#9b1b30"/>',
-    arts: '<path d="M12 1.800l2.900 6.500 7.100.7-5.400 4.700 1.600 7L12 17l-6.200 3.700 1.600-7L2 9l7.100-.7z" fill="#d9a441"/><path d="M12 1.800V17l6.200 3.700-1.600-7L22 9l-7.100-.7z" fill="#c08a2c"/>',
-    sports: '<path d="M6.200 4h6v5.600l5.900 2c1.700.6 2.300 1.600 2.300 3.200v1.400H6.200z" fill="#b3202f"/><rect x="5.400" y="2.800" width="7.600" height="3" rx="1.400" fill="#fff" stroke="#9fb0ba" stroke-width="0.700"/><path d="M8.600 16.200v3.200M17.200 16.200v3.200M4.600 19.500h14.200c1.600 0 2.600-.8 2.700-2.200" fill="none" stroke="#6f8593" stroke-width="1.500" stroke-linecap="round"/><path d="M12.400 8.200l2.400-.9M12.600 10.200l2.500-.6" stroke="#fff" stroke-width="1" stroke-linecap="round"/>',
-    'humor-fun': '<g stroke="#b5703a" stroke-width="4.300" stroke-linecap="round"><path d="M6 11.800h12M12 11.800L8.800 19.400M12 11.800l3.200 7.600"/></g><circle cx="12" cy="6.200" r="3.700" fill="#b5703a"/><rect x="9.700" y="9" width="4.600" height="6.400" rx="1.600" fill="#b5703a"/><g fill="#fff"><circle cx="10.700" cy="5.700" r=".65"/><circle cx="13.300" cy="5.700" r=".65"/><circle cx="12" cy="11.300" r=".7"/><circle cx="12" cy="13.700" r=".7"/></g><path d="M10.600 7.400c.8.8 2 .8 2.800 0M4.900 10.400v2.800M19.100 10.400v2.800" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round"/>',
-    people: '<path d="M7.400 15.800V8.400c0-3 1.900-5.200 4.500-5.200s4.500 2.200 4.500 5.200v1.500c1.100-1.500 2.900-1.700 3.700-.7.800 1 .4 2.300-.6 3.300l-3.100 3.300z" fill="#1f5a43"/><rect x="6.300" y="15.400" width="11.200" height="5" rx="2" fill="#fff" stroke="#9fb0ba" stroke-width="0.800"/><path d="M11.900 6.400v5M9.700 7.600l4.400 2.600M14.100 7.600l-4.400 2.600" stroke="#fff" stroke-width="1" stroke-linecap="round"/>',
-    'school-culture': '<circle cx="12" cy="11.600" r="7" fill="none" stroke="#1f5a43" stroke-width="4.600"/><circle cx="12" cy="11.600" r="7" fill="none" stroke="#2f8263" stroke-width="4.600" stroke-dasharray="2.200 2.900"/><g fill="#c5283a"><circle cx="6.600" cy="7.600" r="1.200"/><circle cx="17.600" cy="7.900" r="1.200"/><circle cx="5.500" cy="13.700" r="1.200"/><circle cx="18.400" cy="14" r="1.200"/><circle cx="12" cy="4.500" r="1.200"/></g><path d="M12 18.200c-2.200-2.200-5-1.500-4.400.4.500 1.600 3 1.200 4.400-.4zm0 0c2.200-2.200 5-1.500 4.400.4-.5 1.600-3 1.200-4.400-.4zm-.4.300l-1.700 4M12.400 18.500l1.700 4" fill="#b3202f" stroke="#b3202f" stroke-width="1" stroke-linejoin="round"/>',
-  };
-  const ornament = (slug) => (ICONS[slug] ? '<svg class="xm-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICONS[slug] + '</svg>' : '');
 
   /** A pine from its tip down: boughs that widen and droop a little. */
   function pine(x, base, height, fill, snowy) {
@@ -743,56 +663,34 @@ html.xmas .join-inner { padding-bottom: clamp(6.500rem, 11vw, 10.500rem); }
     const stories = CALENDAR.map((id) => h.byId.get(id) || spare.shift() || null);
     const first = Math.max(1, lit);
 
-    function card(day) {
-      const a = stories[day - 1];
-      if (!a) return '';
-      const pics = h.coverImages(a);
-      const names = h.authorsOf(a);
-      return '<p class="xm-date">' + (day === 25 ? 'Christmas Day' : day === 24 ? 'Christmas Eve' : 'December ' + day) + '</p>'
-        + (pics.length ? '<a class="xm-photo" href="' + h.esc(h.url(a.path)) + '" data-route="' + h.esc(a.path) + '" target="_top" tabindex="-1" aria-hidden="true">' + h.coverMedia(pics, '(min-width: 1024px) 420px, 100vw', 'alt="" decoding="async"') + '</a>' : '')
-        + '<h3>' + h.link(a.path, h.esc(a.title)) + '</h3>'
-        + '<p class="xm-dek">' + h.esc(h.summary(a, pics.length ? 150 : 330)) + '</p>'
-        + '<p class="meta">' + (names.length ? 'By ' + h.byline(names) + '<span class="sep"></span>' : '') + h.formatDate(a.publishedAt, 'short') + '</p>'
-        + h.link(a.path, 'Read the story', ' class="xm-read"');
-    }
+    const name = (day) => (day === 25 ? 'Christmas Day' : day === 24 ? 'Christmas Eve' : 'December ' + day);
+    /** The story of a day: the same card the sections use, with its date where they name the section. */
+    const card = (day) => (stories[day - 1] ? '<p class="kicker">' + name(day) + '</p>'
+      + h.storyCard(stories[day - 1], { size: 'large', kicker: false, heading: 'h3', dekLength: 260, sizes: '(min-width: 768px) 520px, 100vw' }) : '');
 
-    const pane = '<span class="xm-glass"><i></i><i></i><i></i><i></i></span>';
-    function windowButton(day) {
-      const on = day <= lit, a = stories[day - 1];
-      return '<button type="button" class="xm-window' + (on ? ' lit' : '') + (day === lit ? ' today' : '') + '" data-day="' + day + '" style="--d:' + f1(chance(day) * 3) + 's"' + (on ? '' : ' aria-disabled="true"')
-        + ' aria-label="' + h.esc('December ' + day + (on ? (a ? ': ' + a.title : '') : ', not lit yet')) + '">' + pane + '<span class="xm-num">' + day + '</span><span class="xm-candle"></span><span class="xm-wreath"></span></button>';
+    /** A window, or the front door on the 25th: open once its day has come. */
+    function pane(day) {
+      const open = day <= lit, a = stories[day - 1];
+      return '<button type="button" class="xm-day' + (day === 25 ? ' xm-door' : '') + (open ? ' open' : '') + '" data-day="' + day + '"' + (open ? '' : ' aria-disabled="true"')
+        + ' aria-label="' + h.esc(name(day) + (open ? (a ? ': ' + a.title : '') : ', not open yet')) + '">' + day + '</button>';
     }
-
-    const roof = '<svg class="xm-roof" viewBox="0 0 640 168" aria-hidden="true" focusable="false">'
-      + '<g class="xm-smoke" fill="none" stroke="#c9d6dd" stroke-width="5" stroke-linecap="round"><path d="M136 34c-10-10 9-15 0-27"/><path d="M505 34c10-10-9-15 0-27"/></g>'
-      + '<g fill="#7c3a35"><rect x="116" y="46" width="40" height="72"/><rect x="484" y="46" width="40" height="72"/></g><g stroke="#5f2926" stroke-width="1.500"><path d="M116 60h40M116 72h40M116 84h40M484 60h40M484 72h40M484 84h40M136 46v14M128 60v12M146 60v12M136 72v12M504 46v14M496 60v12M514 60v12M504 72v12"/></g>'
-      + '<path d="M109 50c0-9 8-12 14-10 5-7 18-7 23-1 8-2 17 2 17 11zM477 50c0-9 8-12 14-10 5-7 18-7 23-1 8-2 17 2 17 11z" fill="#fff"/>'
-      + '<g><rect x="286" y="50" width="68" height="46" fill="#dfe8ec"/><path d="M286 56h68M286 64h68M286 72h68M286 80h68M286 88h68" stroke="#b9c9d1" stroke-width="1"/><path d="M302 92V72a18 18 0 0 1 36 0v20z" fill="#ffd77e" stroke="#24473a" stroke-width="3"/><path d="M320 54v38M302 76h36" stroke="#24473a" stroke-width="2"/><path d="M276 52L320 18l44 34z" fill="#2c4453"/><path d="M272 54c4-7 12-8 18-14 10-9 20-24 30-24s20 15 30 24c6 6 14 7 18 14-8 5-14-1-21 1-8 3-16-3-27-2s-18 5-27 2c-8-3-13 4-21-1z" fill="#fff"/><path d="M320 16V4" stroke="#d9a441" stroke-width="2.500"/></g>'
-      + '<polygon class="xm-star" points="320,-12 323.500,-3.800 332.400,-3 325.700,2.900 327.700,11.600 320,7 312.300,11.600 314.300,2.900 307.600,-3 316.500,-3.800" fill="#ffe08a"/>'
-      + '<path d="M14 160L92 92h456l78 68z" fill="#2c4453"/>'
-      + '<path d="M2 163c4-12 17-14 26-24 18-18 38-44 62-50 40-9 82 3 122-2 36-4 70 4 108 1 40-3 76 5 112 0 40-5 88-6 120 4 24 8 42 30 60 47 9 9 22 12 26 24-14 9-26-3-40 1-13 4-22 6-34 1-15-6-26 5-42 3-16-3-24-8-40-3-18 5-30 5-46-1-14-5-28 6-44 3-18-3-26-7-44-2-16 5-30 4-44-1s-28 6-44 3c-18-3-30-8-46-2-14 5-30 4-42-1-16-6-28 5-42 2-16-3-24-7-38-2-12 4-22-1-30-1z" fill="#fff"/><path d="M60 138c60-26 120-18 190-22 80-5 160 4 240 0 40-2 74 6 96 26" fill="none" stroke="#d9e5eb" stroke-width="5" stroke-linecap="round" opacity="0.900"/></svg>';
-    const door = '<div class="xm-porch"><span class="xm-bush" aria-hidden="true"></span><span class="xm-lantern" aria-hidden="true"></span>'
-      + '<button type="button" class="xm-door' + (lit >= 25 ? ' lit' : '') + '" data-day="25"' + (lit >= 25 ? '' : ' aria-disabled="true"') + ' aria-label="' + (lit >= 25 ? 'The front door, December 25' : 'The front door, opens December 25') + '"><svg viewBox="0 0 120 150" aria-hidden="true" focusable="false"><path d="M6 40L60 8l54 32z" fill="#e9f0f3"/><path d="M0 42c6-9 14-8 22-14C36 18 48 4 60 4s24 14 38 24c8 6 16 5 22 14-10 5-18-1-30 1s-20-3-30-2-20 5-30 2-20 4-30-1z" fill="#fff"/><path d="M14 42h92v108H14z" fill="#e3ecef"/><path d="M14 42h10v108H14zM96 42h10v108H96z" fill="#fff"/><path class="xm-fan" d="M32 70a28 20 0 0 1 56 0z"/><path d="M60 50v20M44 54l8 16M76 54l-8 16" stroke="#e3ecef" stroke-width="2"/><rect x="32" y="73" width="56" height="77" fill="#a51d2f"/><path d="M39 81h18v26H39zM63 81h18v26H63zM39 115h18v28H39zM63 115h18v28H63z" fill="none" stroke="#7c1322" stroke-width="2"/><circle cx="82" cy="111" r="2.600" fill="#ffd977"/><circle cx="60" cy="97" r="13" fill="none" stroke="#1f5a43" stroke-width="8"/><circle cx="60" cy="97" r="13" fill="none" stroke="#348a69" stroke-width="8" stroke-dasharray="3.500 5"/><path d="M60 111c-5-5-11-3-9 1 2 3 7 2 9-1zm0 0c5-5 11-3 9 1-2 3-7 2-9-1z" fill="#ffd977"/></svg></button>'
-      + '<span class="xm-lantern" aria-hidden="true"></span><span class="xm-bush" aria-hidden="true"></span></div>';
+    // Ink on paper: a roof under snow and two chimneys. The walls, windows and door are the buttons below it.
+    const roof = '<svg class="xm-roof" viewBox="0 0 700 134" aria-hidden="true" focusable="false">'
+      + '<path class="xm-fill" d="M142 64V22h30v42zM528 64V22h30v42z"/><path class="xm-fill" d="M138 22c0-7 7-9 12-7 5-5 14-4 17 1 5-1 10 1 9 6zM524 22c0-7 7-9 12-7 5-5 14-4 17 1 5-1 10 1 9 6z"/>'
+      + '<path class="xm-fill" d="M2 133L92 56h516l90 77z"/><path class="xm-fill" d="M62 84C70 66 82 49 104 47c46-5 92 3 142 0 66-4 132 2 200 0 50-2 104-3 152 1 20 2 32 18 41 36-16 8-30-2-46 3-18 6-34-4-54 1-22 6-40-3-62 2s-42-5-64 0-40 6-62 0-42 4-62 0-40-5-62 1-40-4-58 0-34 4-50-3c-18-6-38 6-57-4z"/></svg>';
 
     function calendar() {
       if (!stories[0]) return '';
-      const all = lit >= 24;
-      const stars = range(46).map((i) => '<i style="left:' + f1(chance(i) * 100) + '%;top:' + f1(chance(i + 60) * 62) + '%;--s:' + f1(1 + chance(i + 120) * 1.8) + 'px;--d:' + f1(chance(i + 7) * 5) + 's"></i>').join('');
-      const ground = '<svg class="xm-ground" viewBox="0 0 1600 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><path d="M0 92C180 40 360 74 560 82s420-46 640-30 280 26 400 8v130H0z" fill="#a9c0cc"/>'
-        + pine(58, 122, 104, '#1c3a2e', true) + pine(148, 112, 76, '#234737', true) + pine(1470, 110, 82, '#234737', true) + litPine(1548, 124, 116, '#1c3a2e')
-        + '<path d="M0 118c220-34 420-6 640-6s380-30 600-12 240 18 360 4v86H0z" fill="#dfeaf0"/><path d="M0 148c260-26 520 6 800-2s540-22 800-2v46H0z" fill="#fcfbf7"/></svg>';
-      return '<section class="xm-calendar" aria-labelledby="xm-head"><div class="xm-sky" aria-hidden="true">' + stars + '<span class="xm-moon"></span></div>' + ground + '<canvas class="xm-flurry" aria-hidden="true"></canvas>'
-        + '<div class="wrap xm-scene"><div class="xm-side"><p class="xm-kicker">An Advent calendar from the archive</p><h2 id="xm-head">Twenty-four windows</h2>'
-        + '<p class="xm-intro">' + (lit >= 25 ? 'Every window is lit and the front door is open. Catch up on any story you missed.' : all ? 'The last window is lit. The front door opens tomorrow.' : 'One more lights up every morning until Christmas Eve. Choose a lit window to read the story behind it.') + '</p>'
-        + '<div class="xm-card" data-card aria-live="polite">' + card(first) + '</div></div>'
-        + '<div class="xm-house">' + roof + '<div class="xm-facade"><div class="xm-windows">' + range(24).map((i) => windowButton(i + 1)).join('') + '</div>' + door + '</div></div></div></section>';
+      return '<section class="wrap band xm-calendar" aria-labelledby="xm-head"><div class="band-head"><h2 id="xm-head">Advent Calendar</h2><p class="meta">A story from the archive each day</p></div>'
+        + '<div class="feature-split"><div class="feature" data-card aria-live="polite">' + card(first) + '</div>'
+        + '<div class="list"><div class="xm-house">' + roof + '<div class="xm-walls">' + range(24).map((i) => pane(i + 1)).join('') + pane(25) + '</div></div>'
+        + '<p class="caption" data-caption>' + (lit >= 25 ? 'Every day is open.' : 'Choose a day to read its story. The next one opens tomorrow.') + '</p></div></div></section>';
     }
 
     const toggle = (on) => '<button type="button" class="xm-toggle" data-decorations="' + (on ? 'off' : 'on') + '">' + (on ? 'Take down the decorations' : 'Put up the Christmas decorations') + '</button>';
 
     return {
-      quiet: quiet, lights: lights, ornament: ornament, trees: trees, calendar: calendar, toggle: toggle,
+      quiet: quiet, lights: lights, trees: trees, calendar: calendar, toggle: toggle,
       card: card, litDays: lit, countdown: countdown(now),
       /** The masthead: drawn into the page itself (christmas-art in Page.html), so it needs no other address. */
       nameplate: (alt) => '<img class="np np-full" src="' + ((global.GovernorChristmasArt || {}).nameplate || '') + '" width="2480" height="280" alt="' + h.esc(alt) + '" decoding="async"><img class="np np-word" src="' + ((global.GovernorChristmasArt || {}).wordmark || '') + '" width="1200" height="164" alt="' + h.esc(alt) + '" decoding="async">',
@@ -815,7 +713,7 @@ html.xmas .join-inner { padding-bottom: clamp(6.500rem, 11vw, 10.500rem); }
   function snowfall(canvas, opts) {
     const ctx = canvas.getContext && canvas.getContext('2d');
     if (!ctx || still()) return () => {};
-    let w = 0, h = 0, flakes = [], running = true, visible = true, last = 0, frame = 0, scroll = global.scrollY || 0;
+    let w = 0, h = 0, flakes = [], running = true, last = 0, frame = 0, scroll = global.scrollY || 0;
     const size = () => {
       const box = canvas.getBoundingClientRect(), ratio = Math.min(2, global.devicePixelRatio || 1);
       if (!box.width || !box.height) return;
@@ -828,9 +726,9 @@ html.xmas .join-inner { padding-bottom: clamp(6.500rem, 11vw, 10.500rem); }
     const step = (t) => {
       if (!running) return;
       frame = global.requestAnimationFrame(step);
-      if (!visible || global.document.hidden) { last = t; return; }
+      if (global.document.hidden) { last = t; return; }
       const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
-      const now = global.scrollY || 0, moved = opts.parallax ? (now - scroll) * 0.35 : 0; scroll = now;
+      const now = global.scrollY || 0, moved = (now - scroll) * 0.35; scroll = now;
       ctx.clearRect(0, 0, w, h);
       flakes.forEach((f) => {
         f.y += f.v * dt - moved * (0.2 + f.z); f.p += dt * 0.9;
@@ -838,7 +736,6 @@ html.xmas .join-inner { padding-bottom: clamp(6.500rem, 11vw, 10.500rem); }
         ctx.globalAlpha = opts.faint + f.z * (opts.strong - opts.faint);
         const x = f.x + Math.sin(f.p) * f.sway;
         ctx.beginPath();
-        if (!opts.crystals) { ctx.fillStyle = opts.colour; ctx.arc(x, f.y, f.r, 0, 6.283); ctx.fill(); return; }
         ctx.strokeStyle = opts.colour; ctx.lineWidth = 0.7 + f.z * 0.6;
         for (let arm = 0; arm < 6; arm++) {
           const a = f.p * 0.35 + arm * 1.0472, cx = Math.cos(a), sy = Math.sin(a);
@@ -853,10 +750,8 @@ html.xmas .join-inner { padding-bottom: clamp(6.500rem, 11vw, 10.500rem); }
     };
     size();
     global.addEventListener('resize', size);
-    let watch = null;
-    if (global.IntersectionObserver && !opts.parallax) { watch = new global.IntersectionObserver((e) => { visible = e[0].isIntersecting; }); watch.observe(canvas); }
     frame = global.requestAnimationFrame(step);
-    return () => { running = false; global.cancelAnimationFrame(frame); global.removeEventListener('resize', size); if (watch) watch.disconnect(); };
+    return () => { running = false; global.cancelAnimationFrame(frame); global.removeEventListener('resize', size); };
   }
 
   let stops = [];
@@ -871,34 +766,21 @@ html.xmas .join-inner { padding-bottom: clamp(6.500rem, 11vw, 10.500rem); }
     if (sky) sky.hidden = !page.festive;
     if (!page.festive) return;
     const reading = page.kind === 'article';
-    stops.push(snowfall(sky, { colour: '#7f9fb5', area: reading ? 42000 : 24000, most: reading ? 26 : 56, small: 3, big: 6.5, faint: 0.28, strong: 0.62, parallax: true, crystals: true }));
-    const flurry = doc.querySelector('.xm-flurry');
-    if (flurry) stops.push(snowfall(flurry, { colour: '#ffffff', area: 7200, most: 170, small: 0.8, big: 2.7, faint: 0.35, strong: 0.95 }));
+    stops.push(snowfall(sky, { colour: '#7f9fb5', area: reading ? 42000 : 24000, most: reading ? 26 : 56, small: 3, big: 6.5, faint: 0.28, strong: 0.62 }));
 
-    const cardBox = doc.querySelector('[data-card]');
-    if (!cardBox) return;
-    const buttons = Array.from(doc.querySelectorAll('[data-day]'));
-    const opened = (store.get('governor-windows-' + SEASON.year) || '').split(',').filter(Boolean);
-    const mark = (day) => buttons.forEach((b) => {
-      const n = Number(b.getAttribute('data-day'));
-      b.classList.toggle('open', n === day); b.setAttribute('aria-pressed', n === day ? 'true' : 'false');
-      b.classList.toggle('seen', opened.indexOf(String(n)) >= 0);
-    });
+    const box = doc.querySelector('.xm-calendar [data-card]');
+    if (!box) return;
+    const days = Array.from(doc.querySelectorAll('[data-day]')), caption = doc.querySelector('[data-caption]'), usual = caption.textContent;
+    const mark = (day) => days.forEach((b) => b.setAttribute('aria-pressed', Number(b.getAttribute('data-day')) === day ? 'true' : 'false'));
     mark(Math.max(1, season.litDays));
-    buttons.forEach((b) => b.addEventListener('click', () => {
+    days.forEach((b) => b.addEventListener('click', () => {
       const day = Number(b.getAttribute('data-day'));
-      if (b.getAttribute('aria-disabled') === 'true') {
-        b.classList.remove('wait'); void b.offsetWidth; b.classList.add('wait');
-        const old = cardBox.querySelector('.xm-wait'); if (old) old.remove();
-        cardBox.insertAdjacentHTML('afterbegin', '<p class="xm-wait">' + (day === 25 ? 'The front door opens on Christmas Day.' : 'That window lights up on December ' + day + '.') + '</p>');
-        return;
-      }
-      if (opened.indexOf(String(day)) < 0) { opened.push(String(day)); store.set('governor-windows-' + SEASON.year, opened.join(',')); }
-      cardBox.innerHTML = season.card(day);
-      cardBox.classList.remove('turn'); void cardBox.offsetWidth; cardBox.classList.add('turn');
+      if (b.getAttribute('aria-disabled') === 'true') { caption.textContent = day === 25 ? 'The front door opens on Christmas Day.' : 'That one opens on December ' + day + '.'; return; }
+      caption.textContent = usual;
+      box.innerHTML = season.card(day);
       mark(day);
-      const box = cardBox.getBoundingClientRect();
-      if (box.top > global.innerHeight - 120 || box.bottom < 80) cardBox.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' });
+      const at = box.getBoundingClientRect();
+      if (at.bottom < 80 || at.top > global.innerHeight - 120) box.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
     }));
   }
 
@@ -1038,7 +920,7 @@ GovernorChristmasArt = { nameplate: 'data:image/webp;base64,UklGRtzUAABXRUJQVlA4
     const pick = (refs) => (refs || []).map((r) => byId.get(String(r || '').split('/').pop())).filter(Boolean);
     const sectionArticles = (slug) => articles.filter((a) => a.section === slug || (a.secondarySections || []).indexOf(slug) >= 0);
     // In December the pages wear their Christmas decorations (christmas.js); the rest of the year there is no season.
-    const season = options && options.season ? options.season({ articles: articles, byId: byId, url: url, link: link, esc: esc, coverImages: coverImages, coverMedia: coverMedia, summary: summary, formatDate: formatDate, authorsOf: authorsOf, byline: byline }) : null;
+    const season = options && options.season ? options.season({ articles: articles, byId: byId, url: url, link: link, esc: esc, storyCard: storyCard }) : null;
     let festive = false; // the page being drawn wears them
     let dressable = false; // it may (not a story about a loss)
 
@@ -1082,7 +964,7 @@ GovernorChristmasArt = { nameplate: 'data:image/webp;base64,UklGRtzUAABXRUJQVlA4
       } else {
         body = '<div class="row-' + Math.min(4, Math.max(2, rest.length)) + '">' + rest.map((a) => storyCard(a, { size: 'small', image: false, kicker: a.kind === 'editorial', heading: 'h3', dekLength: 200 })).join('') + '</div>';
       }
-      return '<section class="wrap band" aria-labelledby="band-' + slug + '"><div class="band-head"><h2 id="band-' + slug + '">' + (festive ? season.ornament(slug) : '') + link('/' + slug + '/', esc(label)) + '</h2>'
+      return '<section class="wrap band" aria-labelledby="band-' + slug + '"><div class="band-head"><h2 id="band-' + slug + '">' + link('/' + slug + '/', esc(label)) + '</h2>'
         + link('/' + slug + '/', 'View all', ' class="more-link" aria-label="View all ' + esc(label) + '"') + '</div>' + body + '</section>';
     }
 
@@ -1219,7 +1101,6 @@ GovernorChristmasArt = { nameplate: 'data:image/webp;base64,UklGRtzUAABXRUJQVlA4
         + (latest.length ? '<section class="band" aria-labelledby="latest-head"><div class="band-head"><h2 id="latest-head">Latest</h2>' + link('/archives/', 'All articles', ' class="more-link"') + '</div>'
           + '<div class="row-4">' + latest.map((a) => storyCard(a, { size: 'small', image: false, dekLength: 190 })).join('') + '</div></section>' : '')
         + '</div>';
-      if (festive) out += season.calendar();
       if (picks.length) {
         out += '<section class="picks" aria-labelledby="picks-head"><div class="wrap"><div class="band-head"><h2 id="picks-head">Editors’ Picks</h2></div>'
           + '<div class="row-4 uniform">' + picks.map((a) => storyCard(a, { size: 'small', dekLength: 150, sizes: '(min-width: 1024px) 290px, 50vw' })).join('') + '</div></div></section>';
@@ -1240,6 +1121,7 @@ GovernorChristmasArt = { nameplate: 'data:image/webp;base64,UklGRtzUAABXRUJQVlA4
             }).join('') + '</div></div>' : '')
           + '</div></section>';
       }
+      if (festive) out += season.calendar();
       out += '<section class="join" aria-labelledby="join-head"><div class="wrap join-inner"><div><h2 id="join-head">Write for The Governor</h2>'
         + '<p>The paper is made by students, for the whole Academy. Pitch a story, send a tip, or write a letter to the editors.</p></div>'
         + '<div class="actions">' + link('/join/', 'Join the staff', ' class="button"') + link('/contact/', 'Submit a tip or letter', ' class="button ghost"') + '</div></div></section>';
