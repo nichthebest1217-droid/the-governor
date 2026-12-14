@@ -123,64 +123,59 @@
 
   const still = () => !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  /** Falling snow on a canvas. Scrolling carries the near flakes further than the far ones. */
-  function snowfall(canvas, opts) {
-    const ctx = canvas.getContext && canvas.getContext('2d');
-    if (!ctx || still()) return () => {};
-    let w = 0, h = 0, flakes = [], running = true, last = 0, frame = 0, scroll = global.scrollY || 0;
+  /**
+   * A first snow: when a reader opens the website, flakes come down the page once, then slowly fade out and are gone.
+   * They do not come back on the next page. None for readers who ask for less motion.
+   */
+  const FALL = 6000, FADE = 5000; // milliseconds
+  let snowed = false;
+  function firstSnow(doc) {
+    let seen = snowed;
+    snowed = true;
+    try { seen = seen || global.sessionStorage.getItem('governor-first-snow') === '1'; global.sessionStorage.setItem('governor-first-snow', '1'); } catch (e) { /* no storage: once a page load */ }
+    if (seen || still()) return;
+    const canvas = doc.createElement('canvas'), ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.className = 'xm-snow';
+    canvas.setAttribute('aria-hidden', 'true');
+    doc.body.insertBefore(canvas, doc.body.firstChild);
+    let w = 0, h = 0, start = 0, last = 0;
     const size = () => {
-      const box = canvas.getBoundingClientRect(), ratio = Math.min(2, global.devicePixelRatio || 1);
-      if (!box.width || !box.height) return;
-      w = box.width; h = box.height;
+      const ratio = Math.min(2, global.devicePixelRatio || 1);
+      w = global.innerWidth; h = global.innerHeight;
       canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      const count = Math.min(opts.most, Math.round(w * h / opts.area));
-      flakes = range(count).map(() => { const z = Math.random(); return { x: Math.random() * w, y: Math.random() * h, z: z, r: opts.small + z * z * opts.big, v: 14 + z * 34, sway: 8 + Math.random() * 16, p: Math.random() * 6.28 }; });
-    };
-    const step = (t) => {
-      if (!running) return;
-      frame = global.requestAnimationFrame(step);
-      if (global.document.hidden) { last = t; return; }
-      const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
-      const now = global.scrollY || 0, moved = (now - scroll) * 0.35; scroll = now;
-      ctx.clearRect(0, 0, w, h);
-      flakes.forEach((f) => {
-        f.y += f.v * dt - moved * (0.2 + f.z); f.p += dt * 0.9;
-        if (f.y > h + 10 || f.y < -10) { f.y = ((f.y + 10) % (h + 20) + h + 20) % (h + 20) - 10; f.x = Math.random() * w; } // round to the other side, still spread out after a long jump
-        ctx.globalAlpha = opts.faint + f.z * (opts.strong - opts.faint);
-        const x = f.x + Math.sin(f.p) * f.sway;
-        ctx.beginPath();
-        ctx.strokeStyle = opts.colour; ctx.lineWidth = 0.7 + f.z * 0.6;
-        for (let arm = 0; arm < 6; arm++) {
-          const a = f.p * 0.35 + arm * 1.0472, cx = Math.cos(a), sy = Math.sin(a);
-          ctx.moveTo(x, f.y); ctx.lineTo(x + cx * f.r, f.y + sy * f.r);
-          if (f.z < 0.45) continue;
-          const bx = x + cx * f.r * 0.58, by = f.y + sy * f.r * 0.58, b = f.r * 0.34;
-          ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a + 0.9) * b, by + Math.sin(a + 0.9) * b);
-          ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a - 0.9) * b, by + Math.sin(a - 0.9) * b);
-        }
-        ctx.stroke();
-      });
     };
     size();
     global.addEventListener('resize', size);
-    frame = global.requestAnimationFrame(step);
-    return () => { running = false; global.cancelAnimationFrame(frame); global.removeEventListener('resize', size); };
+    // All of them start above the page and fall at their own pace.
+    const flakes = range(Math.min(64, Math.round(w * h / 20000) + 8)).map(() => { const z = Math.random(); return { x: Math.random() * w, y: -10 - Math.random() * h * 0.9, z: z, r: 3 + z * 4.5, v: h * (0.11 + z * 0.1), sway: 8 + Math.random() * 14, p: Math.random() * 6.28 }; });
+    const step = (t) => {
+      if (!start) { start = t; last = t; }
+      const age = t - start, fade = age < FALL ? 1 : Math.max(0, 1 - (age - FALL) / FADE), dt = Math.min(0.05, (t - last) / 1000);
+      last = t;
+      ctx.clearRect(0, 0, w, h);
+      if (!fade || !doc.documentElement.classList.contains('xmas')) { global.removeEventListener('resize', size); canvas.remove(); return; }
+      ctx.strokeStyle = '#7f9fb5';
+      flakes.forEach((f) => {
+        f.y += f.v * dt; f.p += dt * 0.9;
+        if (f.y < -10 || f.y > h + 10) return;
+        const x = f.x + Math.sin(f.p) * f.sway;
+        ctx.globalAlpha = (0.3 + f.z * 0.4) * fade; ctx.lineWidth = 0.7 + f.z * 0.6;
+        ctx.beginPath();
+        for (let arm = 0; arm < 6; arm++) { const a = f.p * 0.35 + arm * 1.0472; ctx.moveTo(x, f.y); ctx.lineTo(x + Math.cos(a) * f.r, f.y + Math.sin(a) * f.r); }
+        ctx.stroke();
+      });
+      global.requestAnimationFrame(step);
+    };
+    global.requestAnimationFrame(step);
   }
 
-  let stops = [];
-  let sky = null;
-  /** After a page is drawn: dresses or undresses it and starts the snow. redraw() draws the page again. */
+  /** After a page is drawn: dresses or undresses it, and lets the first snow fall. redraw() draws the page again. */
   function wake(doc, page, redraw) {
-    stops.forEach((s) => s()); stops = [];
     doc.documentElement.classList.toggle('xmas', page.festive);
-    doc.documentElement.classList.toggle('xmas-reading', page.festive && page.kind === 'article');
     doc.querySelectorAll('[data-decorations]').forEach((b) => b.addEventListener('click', () => { choose(b.getAttribute('data-decorations') === 'on'); redraw(); }));
-    if (page.festive && !sky) { sky = doc.createElement('canvas'); sky.className = 'xm-snow'; sky.setAttribute('aria-hidden', 'true'); doc.body.insertBefore(sky, doc.body.firstChild); }
-    if (sky) sky.hidden = !page.festive;
-    if (!page.festive) return;
-    const reading = page.kind === 'article';
-    stops.push(snowfall(sky, { colour: '#7f9fb5', area: reading ? 42000 : 24000, most: reading ? 26 : 56, small: 3, big: 6.5, faint: 0.28, strong: 0.62 }));
+    if (page.festive) firstSnow(doc);
   }
 
   global.GovernorChristmas = { SEASON: SEASON, active: active, countdown: countdown, quiet: quiet, create: create, wake: wake, on: on };

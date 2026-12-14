@@ -9,7 +9,6 @@ html.xmas {
 html.xmas body { background: transparent; border-top: 0; }
 html.xmas body::before { content: ''; display: block; height: 8px; background: repeating-linear-gradient(-45deg, var(--berry) 0 11px, #fff 11px 22px); border-bottom: 1px solid #e4d3d0; }
 .xm-snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-.xm-snow[hidden] { display: none; }
 
 /* masthead and sections: the red and green rules of the print edition */
 html.xmas .nameplate { padding-top: 0; }

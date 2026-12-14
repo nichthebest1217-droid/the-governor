@@ -82,7 +82,8 @@ tab, which lists everything on the site) into the Value column:
 > The Editors' Picks currently on the site were chosen as placeholders when the site was built. Replace them.
 
 **At Christmas** (from December 1 to January 1) the website puts up decorations by itself: the snowy masthead with
-the lions' Santa hats, lights, falling snow, and a Christmas scene on campus above the footer. They come down by
+the lions' Santa hats, lights, a first snow that falls once when a reader arrives and fades, and a Christmas scene
+on campus above the footer. They come down by
 themselves on January 2. A story about a death or a loss is never decorated (by its title: "Remembering", "Funeral",
 "Loss" and so on), and any reader can take the decorations down at the bottom of a page. The dates are at the top of
 `google-workspace/site/christmas.js`; they are set for 2026, so change them to bring it back another year.
