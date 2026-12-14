@@ -1079,7 +1079,7 @@ function makeIssue_(ss, file, started) {
   const issues = readIssues_(ss);
   const count = split.articles.length + (split.articles.length === 1 ? ' article' : ' articles');
   const already = split.articles.length - todo.length;
-  const notes = ['Made from ' + file.name + ' on ' + longDate_(today_()) + ': ' + count + (already ? ' (' + already + ' were already in the Sheet)' : '') + '.'].concat(split.skipped).join(' ');
+  const notes = ['Made from ' + file.name + ' on ' + longDate_(today_()) + ': ' + count + (already ? ' (' + already + ' were already in the Sheet)' : '')].concat(split.skipped).map(function (s) { return s + '.'; }).join(' ');
   const values = { 'Issue': title, 'ID': id, 'Date': day, 'PDF': 'https://drive.google.com/file/d/' + file.id + '/view', 'Articles folder': job.folder ? 'https://drive.google.com/drive/folders/' + job.folder : '', 'Notes': notes };
   const existing = issues.rows.filter(function (r) { return r.id === id; })[0];
   if (existing) Object.keys(values).forEach(function (h) { if (values[h] !== '' && issues.col(h) > 0) tab.getRange(existing.row, issues.col(h)).setValue(values[h]); });

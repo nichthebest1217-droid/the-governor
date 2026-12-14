@@ -6,7 +6,7 @@
 // particular font: the body size and the styles are measured from the issue itself. What it cannot
 // place with confidence (a box without a byline, a picture without an article) is listed, never
 // guessed into an article. Runs in Node (tests) and in Apps Script (the publisher).
-import type { Glyph, PageImage, PdfPage, Rule } from './pdf-read.ts';
+import type { Glyph, PageImage, PdfPage, PictureLook, Rule } from './pdf-read.ts';
 
 export interface Run { text: string; bold?: boolean; italic?: boolean }
 export interface ArticleImage { page: number; id: number; caption: string | null; x0: number; y0: number; x1: number; y1: number; width: number; height: number }
@@ -20,12 +20,14 @@ export interface IssueSplit {
   id: string | null; title: string | null; label: string | null; number: number | null; date: string | null;
   articles: IssueArticle[]; skipped: string[]; contributors: string[];
 }
-export interface PageSource { pageCount: number; info?: Record<string, string>; page(n: number): PdfPage }
+export interface PageSource { pageCount: number; info?: Record<string, string>; page(n: number): PdfPage; look?(id: number): PictureLook | null }
 
 interface Line {
   page: number; text: string; runs: Run[]; x0: number; x1: number; y: number; top: number; bottom: number;
   size: number; font: string; bold: boolean; italic: boolean; cx: number; role: string; indent: number;
 }
+/** What a picture is when it is not a photo. A graphic is a chart, puzzle or screenshot; an aside stands alone by its caption. */
+type Kind = 'clip art' | 'comic strip' | 'meme' | 'graphic' | 'aside';
 interface Head { page: number; lines: Line[]; text: string; x0: number; x1: number; top: number; bottom: number; cx: number; size: number; byline: Line[]; body: Line[]; images: PageImage[] }
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -46,6 +48,11 @@ const toRoman = (n: number) => {
 const family = (f: string) => f.replace(/^[A-Z]{6}\+/, '').replace(/[-,](Bold|Italic|Oblique|Regular|Medium|Semibold|Light)\w*$/i, '').replace(/(PS)?MT$/, '').replace(/PS$/, '');
 const median = (xs: number[]) => { const s = xs.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
+/** A name with a class year, as the contributors box lists them: "DK Rhee’28" -> ["DK Rhee", "28"]. */
+const person = (text: string): [string, string] | null => {
+  const m = /^(.{2,40}?)\s*[‘’'`´]\s?(\d{2})$/.exec(clean(text));
+  return m && /[a-z]/.test(m[1]) ? [m[1], m[2]] : null;
+};
 // "1. Apple cider donuts", "2)Cinnamon rolls", "• Free blocks" (but not "35.5% of students").
 const LIST_ITEM = /^(?:(\d{1,2})[.)]\s*(?=[A-Za-z“"‘'])|[•●▪]\s*)/;
 
@@ -200,7 +207,7 @@ export function splitIssue(pdf: PageSource, opts: { knownNames?: string[] } = {}
   const out: IssueSplit = { id: null, title: null, label: null, number: null, date: null, articles: [], skipped: [], contributors: [] };
   const heads: Head[] = [];
   const credits: { line: Line; image: PageImage | null }[] = [];
-  const orphanImages: { page: number; image: PageImage }[] = [];
+  const orphanImages: { page: number; image: PageImage; kind: Kind | null; caption: string | null; under: string | null; from: string | null }[] = [];
   const orphanText: Record<number, number> = {};
   const mastheadNames: string[][] = [];
 
@@ -240,14 +247,22 @@ export function splitIssue(pdf: PageSource, opts: { knownNames?: string[] } = {}
     const content = lines.filter((l) => header.indexOf(l) < 0 && l.top < footerTop);
 
     // The contributors box: its title and everything under it in its column (names, "Editors", "Writers").
-    content.filter((l) => l.bold && l.size >= 1.2 * bodySize && /^(contributors|staff|masthead|editorial board)$/i.test(l.text)).forEach((t) => {
+    const listed = (t: Line, reach: number) => content.filter((l) => !l.role && l !== t && l.top > t.top && !parted(t.bottom, l.top, l.cx) && Math.abs(l.cx - t.cx) < reach).sort((a, b) => a.top - b.top);
+    const takeNames = (t: Line, reach: number) => {
       t.role = 'masthead';
-      content.filter((l) => !l.role && l.top > t.top && !parted(t.bottom, l.top, l.cx) && Math.abs(l.cx - t.cx) < 120).forEach((l) => {
+      listed(t, reach).forEach((l) => {
         l.role = 'masthead';
-        const m = /^(.*?)\s*[‘’'`´]\s?(\d{2})$/.exec(clean(l.text));
-        if (m && /[a-z]/.test(m[1])) mastheadNames.push([m[1], m[2]]);
+        const who = person(l.text);
+        if (who) mastheadNames.push(who);
       });
-    });
+    };
+    content.filter((l) => l.bold && l.size >= 1.2 * bodySize && /^(contributors|staff|masthead|editorial board)$/i.test(l.text)).forEach((t) => takeNames(t, 120));
+    // Its title can be set small, and its headings far apart: "Editors" or "Writers" over names with class years is
+    // the box too, and so are the other such headings beside them ("Advisor").
+    const headings = content.filter((l) => !l.role && l.bold && /^(contributors|staff|masthead|editorial board|(staff )?(editors?|writers?|reporters?|photographers?|designers?)|(faculty )?advis[eo]rs?)$/i.test(l.text));
+    const sure = headings.filter((t) => listed(t, 70).slice(0, 3).filter((l) => person(l.text)).length >= 2);
+    headings.filter((t) => sure.some((o) => Math.abs(o.top - t.top) < 320 && !parted(Math.min(o.top, t.top), Math.max(o.top, t.top), t.cx)))
+      .sort((a, b) => b.top - a.top).forEach((t) => takeNames(t, 70));
     // Pictures: not decorations (small cut-outs with a transparent background, anything off the page,
     // a background), not in the header. A small photo (opaque) still counts.
     const pictures = p.images.filter((im) => {
@@ -305,7 +320,7 @@ export function splitIssue(pdf: PageSource, opts: { knownNames?: string[] } = {}
       .forEach((l) => { l.role = 'credit'; credits.push({ line: l, image: null }); });
 
     const offPage = p.images.filter((im) => (im.x1 - im.x0) * (im.y1 - im.y0) >= 20000 && (im.x1 > p.width + 3 || im.x0 < -3) && im.y0 > headerBottom && im.y1 - im.y0 > 0.3 * p.height);
-    offPage.forEach((im) => orphanImages.push({ page: p.number, image: im }));
+    offPage.forEach((im) => orphanImages.push({ page: p.number, image: im, kind: 'graphic', caption: null, under: null, from: null }));
     // Captions: small text right under a picture.
     const captions: Record<number, string> = {};
     pictures.forEach((im) => {
@@ -313,12 +328,19 @@ export function splitIssue(pdf: PageSource, opts: { knownNames?: string[] } = {}
         .sort((a, b) => a.top - b.top);
       const beside = under.length ? [] : content.filter((l) => !l.role && l.size <= 0.85 * bodySize && l.top < im.y1 && l.bottom > im.y0
         && ((l.x0 >= im.x1 - 2 && l.x0 - im.x1 <= 15) || (l.x1 <= im.x0 + 2 && im.x0 - l.x1 <= 15))).sort((a, b) => a.top - b.top);
-      const found = under.length ? under : beside;
+      // Or a little lower, with an ornament (a garland) drawn between: a short line in the captions' manner, centred
+      // under the picture, with no text or picture in between.
+      const middle = (im.x0 + im.x1) / 2;
+      const lower = under.length || beside.length ? [] : content.filter((l) => !l.role && !l.bold && l.font !== bodyFont && l.size < 0.97 * bodySize && l.text.length <= 80
+        && l.top - im.y1 > 16 && l.top - im.y1 <= 45 && Math.abs(l.cx - middle) <= 6
+        && !content.some((o) => o !== l && o.cx > im.x0 && o.cx < im.x1 && o.top >= im.y1 - 2 && o.top < l.top)
+        && !pictures.some((o) => o !== im && o.x0 < im.x1 && o.x1 > im.x0 && o.y0 >= im.y1 - 2 && o.y0 < l.top));
+      const found = under.length ? under : beside.length ? beside : lower;
       if (found.length) {
         // Its further lines: the same face, each just under the last, however far below the picture they reach.
         const first = found[0];
         const more = content.filter((l) => !l.role && l !== first && l.top > first.top && l.font === first.font && Math.abs(l.size - first.size) < 0.5
-          && (under.length ? l.cx > im.x0 - 10 && l.cx < im.x1 + 10 : Math.abs(l.x0 - first.x0) < 15)).sort((a, b) => a.top - b.top);
+          && (beside.length ? Math.abs(l.x0 - first.x0) < 15 : l.cx > im.x0 - 10 && l.cx < im.x1 + 10)).sort((a, b) => a.top - b.top);
         const parts = [first];
         found.slice(1).concat(more.filter((l) => found.indexOf(l) < 0)).sort((a, b) => a.top - b.top).forEach((l) => { if (l.top > parts[parts.length - 1].top && l.top - parts[parts.length - 1].bottom < 1.4 * l.size) parts.push(l); });
         parts.forEach((l) => { l.role = 'caption'; });
@@ -392,48 +414,87 @@ export function splitIssue(pdf: PageSource, opts: { knownNames?: string[] } = {}
       }));
       return best.head;
     };
-    const claims: { im: PageImage; head: Head | null; named?: boolean; alone?: boolean }[] = [];
+    // What a picture without a caption is, if not a photo: clip art is cut out, with nothing around it; a comic strip
+    // is far taller than wide; a meme has white letters edged in black over a photo. A picture that cannot be
+    // looked at counts as a photo.
+    const kindOf = (im: PageImage): Kind | null => {
+      const look = pdf.look ? pdf.look(im.id) : null;
+      if (look && look.clear >= 0.1) return 'clip art';
+      if (im.y1 - im.y0 > 2.6 * (im.x1 - im.x0)) return 'comic strip';
+      if (look && look.lettering >= 0.03) return look.flat < 0.63 ? 'meme' : 'graphic';
+      return look && look.flat >= 0.72 ? 'graphic' : null;
+    };
+    // A cut-out between an article's headline and its text is a portrait; one under the text is decoration.
+    const opens = (im: PageImage, h: Head) => {
+      const column = h.body.filter((l) => l.x0 < im.x1 && l.x1 > im.x0);
+      return column.some((l) => l.top >= im.y1 - 10) && !column.some((l) => l.bottom <= im.y0 + 10);
+    };
+    const claims: { im: PageImage; head: Head | null; kind: Kind | null; from?: Head; named?: boolean }[] = [];
     pictures.filter((im) => artworks.indexOf(im) < 0).forEach((im) => {
       const cap = captionOf(im);
       const centre = (im.x0 + im.x1) / 2;
       let head: Head | null = null;
       const work = cap ? /^(.{4,}?)\s+by\s+[A-Z]/.exec(cap) : null;
       const host = work ? hostOf(work[1]) : null;
-      if (host) { claims.push({ im, head: host, named: true }); return; }
+      if (host) { claims.push({ im, head: host, kind: null, named: true }); return; }
       // A credited work of its own ("Dumber & G-Dawg by Lana Hardin '27") or a preview of another page stands alone.
-      if (cap && ((/\bby\s+[A-Z]/.test(cap) && !/^(photos?|photographs?|images?|graphics?|courtesy)\b/i.test(cap)) || /^(preview|coming up|next issue|see page)\b/i.test(cap))) { claims.push({ im, head: null, alone: true }); return; }
+      if (cap && ((/\bby\s+[A-Z]/.test(cap) && !/^(photos?|photographs?|images?|graphics?|courtesy)\b/i.test(cap)) || /^(preview|coming up|next issue|see page)\b/i.test(cap))) { claims.push({ im, head: null, kind: 'aside' }); return; }
       if (cap) head = named(cap);
-      if (head) { claims.push({ im, head, named: true }); return; }
-      if (!head) {
-        let bestD = Infinity;
-        const over = textAbove(centre, im.y0);
-        pageHeads.filter((h) => h.top < im.y1 && !parted(h.bottom - 2, im.y0, centre) && !walled(centre, h.cx, (im.y0 + im.y1) / 2)).forEach((h) => {
-          const boxes = [h as { x0: number; x1: number; top: number; bottom: number }].concat(h.body);
-          const left = Math.min.apply(null, boxes.map((b) => b.x0));
-          const right = Math.max.apply(null, boxes.map((b) => b.x1));
-          const last = Math.max.apply(null, boxes.map((b) => b.bottom));
-          if (!cap && im.y0 > last + 15) return;
-          // Not across the page from the article, nor under another article's column.
-          if (!cap && (centre < left || centre > right) && (Math.max(0, left - im.x1, im.x0 - right) > 40 || (over && over !== h))) return;
-          const textArea = (right - left) * (last - h.top);
-          if (!cap && (im.x1 - im.x0) * (im.y1 - im.y0) > 1.2 * textArea) return;
-          const d = Math.min.apply(null, boxes.map((l) => dist(im, l))) + (centre < left || centre > right ? 100 : 0);
-          if (d < bestD) { bestD = d; head = h; }
-        });
-      }
-      claims.push({ im, head });
+      if (head) { claims.push({ im, head, kind: null, named: true }); return; }
+      let bestD = Infinity;
+      const over = textAbove(centre, im.y0);
+      pageHeads.filter((h) => h.top < im.y1 && !parted(h.bottom - 2, im.y0, centre) && !walled(centre, h.cx, (im.y0 + im.y1) / 2)).forEach((h) => {
+        const boxes = [h as { x0: number; x1: number; top: number; bottom: number }].concat(h.body);
+        const left = Math.min.apply(null, boxes.map((b) => b.x0));
+        const right = Math.max.apply(null, boxes.map((b) => b.x1));
+        const last = Math.max.apply(null, boxes.map((b) => b.bottom));
+        if (!cap && im.y0 > last + 15) return;
+        // Not across the page from the article, nor under another article's column.
+        if (!cap && (centre < left || centre > right) && (Math.max(0, left - im.x1, im.x0 - right) > 40 || (over && over !== h))) return;
+        const textArea = (right - left) * (last - h.top);
+        if (!cap && (im.x1 - im.x0) * (im.y1 - im.y0) > 1.2 * textArea) return;
+        const d = Math.min.apply(null, boxes.map((l) => dist(im, l))) + (centre < left || centre > right ? 100 : 0);
+        if (d < bestD) { bestD = d; head = h; }
+      });
+      const kind = cap ? null : kindOf(im);
+      const near = head as Head | null;
+      if (near && (kind === 'meme' || kind === 'comic strip' || (kind === 'clip art' && !opens(im, near)))) claims.push({ im, head: null, kind, from: near });
+      else claims.push({ im, head: near, kind });
     });
+    // Photos without captions printed together, side by side or one right under the other, go to one article.
+    const together = (a: PageImage, b: PageImage) => {
+      const gapX = Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1), gapY = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1);
+      const ax = (a.x0 + a.x1) / 2, bx = (b.x0 + b.x1) / 2;
+      const level = Math.abs(a.y0 - b.y0) < 8 && Math.abs(a.y1 - b.y1) < 0.15 * (a.y1 - a.y0);
+      const stacked = Math.abs(a.x0 - b.x0) < 10 && Math.abs(a.x1 - b.x1) < 10;
+      return (level && gapX > -5 && gapX <= 20 && !walled(ax, bx, (a.y0 + a.y1) / 2)) || (stacked && gapY > -5 && gapY <= 25 && !parted(Math.min(a.y1, b.y1), Math.max(a.y0, b.y0), ax));
+    };
+    const loose = (c: { im: PageImage; kind: Kind | null }) => !c.kind && !captionOf(c.im);
+    for (let more = true; more;) {
+      more = false;
+      claims.forEach((c) => {
+        if (c.head || !loose(c)) return;
+        const mate = claims.filter((o) => o.head && loose(o) && together(o.im, c.im))[0];
+        if (mate) { c.head = mate.head; more = true; }
+      });
+    }
     // Captioned pictures in a row go together.
     claims.forEach((c) => {
-      if (!captionOf(c.im) || c.alone) return;
-      const row = claims.filter((o) => captionOf(o.im) && !o.alone && Math.abs(o.im.y0 - c.im.y0) < 8);
+      if (!captionOf(c.im) || c.kind) return;
+      const row = claims.filter((o) => captionOf(o.im) && !o.kind && Math.abs(o.im.y0 - c.im.y0) < 8);
       if (row.length < 2) return;
       const votes: Record<string, number> = {};
       row.forEach((o) => { if (o.head) { const k = String(pageHeads.indexOf(o.head)); votes[k] = (votes[k] || 0) + 1; } });
       const top = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0];
       if (top !== undefined) row.forEach((o) => { if (!o.named) o.head = pageHeads[Number(top)]; });
     });
-    claims.forEach((c) => { if (c.head) c.head.images.push(c.im); else orphanImages.push({ page: p.number, image: c.im }); });
+    const firstHead = Math.min.apply(null, pageHeads.map((h) => h.top).concat(p.height));
+    claims.forEach((c) => {
+      if (c.head) { c.head.images.push(c.im); return; }
+      if (c.kind && c.im.y1 <= firstHead) return; // part of the nameplate
+      const above = textAbove((c.im.x0 + c.im.x1) / 2, c.im.y0);
+      orphanImages.push({ page: p.number, image: c.im, kind: c.kind || kindOf(c.im), caption: captionOf(c.im), under: above ? above.text : null, from: c.from ? c.from.text : null });
+    });
     (pageHeads as Head[]).forEach((h) => { (h as Head & { captionOf?: typeof captionOf }).captionOf = captionOf; });
     pageHeads.forEach((h) => heads.push(h));
 
@@ -451,9 +512,10 @@ export function splitIssue(pdf: PageSource, opts: { knownNames?: string[] } = {}
   });
 
   // Writers' names in their usual spelling: the issue's contributors box and names already known.
+  // The website's spelling comes first: the box has had both "Porter Lalime" and "Porter LaLime".
   const known: Record<string, string> = {};
-  (opts.knownNames || []).forEach((n) => { known[clean(n).toLowerCase()] = clean(n); });
   mastheadNames.forEach(([name, yy]) => { known[name.toLowerCase()] = name; out.contributors.push(name + " '" + yy); });
+  (opts.knownNames || []).forEach((n) => { known[clean(n).toLowerCase()] = clean(n); });
 
   // Articles, in print order: page, then top to bottom in rows, each row left to right.
   heads.sort((a, b) => a.page - b.page || Math.round(a.top / 60) - Math.round(b.top / 60) || a.cx - b.cx);
@@ -486,8 +548,18 @@ export function splitIssue(pdf: PageSource, opts: { knownNames?: string[] } = {}
     }
     delete (a as IssueArticle & { creditLines?: string[] }).creditLines;
   });
-  const lost = orphanImages.length;
-  if (lost) out.skipped.push(lost + (lost === 1 ? ' picture' : ' pictures') + ' not placed in an article (pages ' + Array.from(new Set(orphanImages.map((o) => o.page))).join(', ') + '): see the PDF');
+  // A photo without a sure article is named first, for an editor to place. A picture that was in an article's place but
+  // does not look like a photo is named too. The rest (puzzles, comics, memes, clip art) is only counted.
+  const LIKE: Record<Kind, string> = { 'clip art': 'clip art', 'comic strip': 'a comic strip', meme: 'a meme', graphic: 'a chart or puzzle', aside: 'a piece of its own' };
+  orphanImages.filter((o) => o.kind && o.from).forEach((o) => { out.skipped.push('Left out of "' + o.from + '" (page ' + o.page + '): a picture that looks like ' + LIKE[o.kind as Kind]); });
+  const rest = orphanImages.filter((o) => o.kind && !o.from);
+  if (rest.length) {
+    const on = rest.map((o) => o.page).filter((n, i, list) => list.indexOf(n) === i);
+    out.skipped.push(rest.length + (rest.length === 1 ? ' picture that is not a photo' : ' pictures that are not photos') + ' (memes, puzzles, comics, clip art) left in the PDF: ' + (on.length === 1 ? 'page ' : 'pages ') + on.join(', '));
+  }
+  orphanImages.filter((o) => !o.kind).reverse().forEach((o) => {
+    out.skipped.unshift('ADD BY HAND: the photo on page ' + o.page + (o.caption ? ' captioned "' + o.caption + '"' : o.under ? ' under "' + o.under + '"' : '') + ' is in no article, because the page does not show which one it belongs to');
+  });
   Object.keys(orphanText).forEach((pg) => { if (orphanText[Number(pg)] > 2) out.skipped.push('Text on page ' + pg + ' that is not under any headline (' + orphanText[Number(pg)] + ' lines): see the PDF'); });
   return out;
 }

@@ -17,7 +17,13 @@ export interface Rule { x0: number; x1: number; y: number }
 export interface VRule { x: number; y0: number; y1: number }
 export interface PdfPage { number: number; width: number; height: number; glyphs: Glyph[]; images: PageImage[]; rules: Rule[]; vrules: VRule[] }
 export interface PdfFile { mime: string; bytes: Uint8Array; width: number; height: number }
-export interface Pdf { pageCount: number; info: Record<string, string>; page(n: number): PdfPage; image(id: number): PdfFile | null }
+/**
+ * What a picture looks like, in shares from 0 to 1. clear: pixels that are see-through (clip art, cut-outs).
+ * lettering: rows that cross a line of light letters edged in dark (the white capitals of a meme).
+ * flat: pixels in the picture's four commonest tones (charts, puzzles and screenshots; photos spread out).
+ */
+export interface PictureLook { clear: number; lettering: number; flat: number }
+export interface Pdf { pageCount: number; info: Record<string, string>; page(n: number): PdfPage; image(id: number): PdfFile | null; look(id: number): PictureLook | null }
 
 type Obj = number | boolean | null | PName | PStr | PRef | PDict | PStream | Obj[];
 interface PName { t: 'N'; v: string }
@@ -619,9 +625,13 @@ export function openPdf(src: ByteSource, zlib: Zlib): Pdf {
   const imageStreams: Record<number, PStream> = {};
   let syntheticId = -1;
 
-  function image(id: number): PdfFile | null {
+  /** A picture as the PDF keeps it: a JPEG file, or raw pixels (gray or RGB, then transparency if it has any). */
+  type Stored = { w: number; h: number; jpeg: Uint8Array } | { w: number; h: number; channels: number; px: Uint8Array };
+  const pictureStream = (id: number): PStream | null => {
     const st = imageStreams[id] || (id > 0 ? resolve(get(id)) : null);
-    if (!isStream(st)) return null;
+    return isStream(st) ? st : null;
+  };
+  function stored(st: PStream): Stored | null {
     const d = st.dict;
     const w = num(resolve(d.Width));
     const h = num(resolve(d.Height));
@@ -632,7 +642,7 @@ export function openPdf(src: ByteSource, zlib: Zlib): Pdf {
     if (filters.indexOf('JPXDecode') >= 0) return null;
     if (filters.indexOf('DCTDecode') >= 0 || filters.indexOf('DCT') >= 0) {
       if (cs && cs.comps === 4) return null; // CMYK JPEGs show inverted in many browsers
-      return { mime: 'image/jpeg', bytes: decoded(st, true), width: w, height: h };
+      return { w, h, jpeg: decoded(st, true) };
     }
     const bpc = num(resolve(d.BitsPerComponent), 8);
     if (!cs || (bpc !== 8 && !(cs.kind === 'indexed' && (bpc === 1 || bpc === 2 || bpc === 4)))) return null;
@@ -669,7 +679,38 @@ export function openPdf(src: ByteSource, zlib: Zlib): Pdf {
         if (alpha) px[o + outComps] = alpha[y * w + x];
       }
     }
-    return { mime: 'image/png', bytes: png(w, h, channels, px, zlib), width: w, height: h };
+    return { w, h, channels, px };
+  }
+
+  function image(id: number): PdfFile | null {
+    const st = pictureStream(id);
+    const pic = st ? stored(st) : null;
+    if (!pic) return null;
+    return 'jpeg' in pic ? { mime: 'image/jpeg', bytes: pic.jpeg, width: pic.w, height: pic.h }
+      : { mime: 'image/png', bytes: png(pic.w, pic.h, pic.channels, pic.px, zlib), width: pic.w, height: pic.h };
+  }
+
+  const looks: Record<number, PictureLook | null> = {};
+  /** What a picture looks like; null when it cannot be read (a progressive JPEG, for instance). */
+  function look(id: number): PictureLook | null {
+    if (id in looks) return looks[id];
+    let out: PictureLook | null = null;
+    try {
+      const st = pictureStream(id);
+      const pic = st ? stored(st) : null;
+      const gray = !pic ? null : 'jpeg' in pic ? jpegGray(pic.jpeg) : pixelsGray(pic.w, pic.h, pic.channels, pic.px);
+      if (st && gray) {
+        let clear = gray.clear;
+        if (pic && 'jpeg' in pic) { // its transparency is a picture of its own
+          const sm = resolve(st.dict.SMask);
+          if (isStream(sm) && num(resolve(sm.dict.BitsPerComponent), 8) === 8 && !sm.inline && nameOf(resolve(sm.dict.Filter)) === 'FlateDecode') clear = shareBelow(decoded(sm), 16);
+        }
+        const small = shrink(gray);
+        out = { clear, lettering: letteringOf(small), flat: flatness(small) };
+      }
+    } catch (err) { out = null; }
+    looks[id] = out;
+    return out;
   }
 
   // ---- Pages -------------------------------------------------------------------------------------
@@ -826,7 +867,217 @@ export function openPdf(src: ByteSource, zlib: Zlib): Pdf {
     }
   }
 
-  return { pageCount: pages.length, info, page, image };
+  return { pageCount: pages.length, info, page, image, look };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Looking at a picture (only its brightness): enough to tell a photo from a meme, a chart or clip art
+
+interface Gray { w: number; h: number; px: Uint8Array; clear: number }
+
+const shareBelow = (px: Uint8Array, level: number) => { let n = 0; for (let i = 0; i < px.length; i++) if (px[i] < level) n++; return px.length ? n / px.length : 0; };
+
+/** The brightness of raw pixels, as they look on white paper. */
+function pixelsGray(w: number, h: number, channels: number, px: Uint8Array): Gray {
+  const out = new Uint8Array(w * h);
+  const colour = channels > 2;
+  const hasAlpha = channels === 2 || channels === 4;
+  let clear = 0;
+  for (let i = 0, o = 0; i < out.length; i++, o += channels) {
+    let v = colour ? 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2] : px[o];
+    if (hasAlpha) { const a = px[o + channels - 1]; if (a < 16) clear++; v = 255 + ((v - 255) * a) / 255; }
+    out[i] = Math.round(v);
+  }
+  return { w, h, px: out, clear: out.length ? clear / out.length : 0 };
+}
+
+/** A large picture at about 600 pixels, so that lettering is measured at one size. */
+function shrink(g: Gray): Gray {
+  const k = Math.max(1, Math.round(Math.max(g.w, g.h) / 600));
+  if (k === 1) return g;
+  const w = Math.floor(g.w / k), h = Math.floor(g.h / k);
+  const px = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) sum += g.px[(y * k + dy) * g.w + x * k + dx];
+    px[y * w + x] = Math.round(sum / (k * k));
+  }
+  return { w, h, px, clear: g.clear };
+}
+
+/** The share of rows that cross five or more light strokes with dark on both sides, as a line of letters does. */
+function letteringOf(g: Gray): number {
+  const LIGHT = 232, DARK = 55, EDGE = 3;
+  const widest = Math.max(4, 0.09 * g.w);
+  let rows = 0;
+  for (let y = 0; y < g.h; y++) {
+    const at = y * g.w;
+    const darkNear = (from: number, to: number) => { for (let x = Math.max(0, from); x < Math.min(g.w, to); x++) if (g.px[at + x] <= DARK) return true; return false; };
+    let strokes = 0;
+    for (let x = 0; x < g.w;) {
+      if (g.px[at + x] < LIGHT) { x++; continue; }
+      const start = x;
+      while (x < g.w && g.px[at + x] >= LIGHT) x++;
+      if (x - start >= 2 && x - start <= widest && darkNear(start - EDGE, start) && darkNear(x, x + EDGE)) strokes++;
+    }
+    if (strokes >= 5) rows++;
+  }
+  return g.h ? rows / g.h : 0;
+}
+
+/** The share of pixels within three levels of one of the picture's four commonest tones. */
+function flatness(g: Gray): number {
+  const count: number[] = [];
+  for (let v = 0; v < 256; v++) count.push(0);
+  for (let i = 0; i < g.px.length; i++) count[g.px[i]]++;
+  let got = 0;
+  for (let round = 0; round < 4; round++) {
+    let best = 0, bestSum = -1;
+    for (let v = 0; v < 256; v++) {
+      let sum = 0;
+      for (let d = -3; d <= 3; d++) sum += count[v + d] || 0;
+      if (sum > bestSum) { best = v; bestSum = sum; }
+    }
+    got += bestSum;
+    for (let d = -3; d <= 3; d++) if (best + d >= 0 && best + d < 256) count[best + d] = 0;
+  }
+  return g.px.length ? got / g.px.length : 0;
+}
+
+const ZIGZAG = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63];
+
+/** The brightness of a baseline JPEG, the kind Canva writes: its first component, the colours skipped. Null for other kinds. */
+function jpegGray(b: Uint8Array): Gray | null {
+  const word = (at: number) => (b[at] << 8) | b[at + 1];
+  const quant: Record<number, number[]> = {};
+  const tables: Record<number, Uint16Array> = {}; // by the next 16 bits: the code's length and its value
+  let comps: { id: number; h: number; v: number; q: number; dc: number; ac: number; last: number }[] = [];
+  let w = 0, h = 0, every = 0;
+  let i = 2;
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  for (;;) {
+    while (i < b.length && b[i] !== 0xff) i++;
+    while (i < b.length && b[i] === 0xff) i++;
+    if (i >= b.length) return null;
+    const marker = b[i++];
+    if (marker === 0xd9) return null;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue;
+    const end = i + word(i);
+    let at = i + 2;
+    if (marker === 0xdb) {
+      while (at < end) {
+        const wide = b[at] >> 4, id = b[at++] & 15;
+        const q: number[] = [];
+        for (let k = 0; k < 64; k++) { q.push(wide ? word(at) : b[at]); at += wide ? 2 : 1; }
+        quant[id] = q;
+      }
+    } else if (marker === 0xc4) {
+      while (at < end) {
+        const id = b[at++];
+        const table = new Uint16Array(65536);
+        let value = at + 16, code = 0;
+        for (let len = 1; len <= 16; len++) {
+          for (let n = 0; n < b[at + len - 1]; n++) {
+            const from = code << (16 - len);
+            table.fill((len << 8) | b[value++], from, from + (1 << (16 - len)));
+            code++;
+          }
+          code <<= 1;
+        }
+        tables[id] = table;
+        at = value;
+      }
+    } else if (marker === 0xc0 || marker === 0xc1) {
+      if (b[at] !== 8) return null;
+      h = word(at + 1); w = word(at + 3);
+      comps = [];
+      for (let k = 0; k < b[at + 5]; k++) { const o = at + 6 + 3 * k; comps.push({ id: b[o], h: b[o + 1] >> 4, v: b[o + 1] & 15, q: b[o + 2], dc: 0, ac: 0, last: 0 }); }
+      if (comps.length === 1) comps[0].h = comps[0].v = 1;
+    } else if (marker > 0xc1 && marker <= 0xcf && marker !== 0xc8 && marker !== 0xcc) {
+      return null; // progressive and other rare kinds
+    } else if (marker === 0xdd) {
+      every = word(at);
+    } else if (marker === 0xda) {
+      if (!w || !h || !comps.length || comps.length === 4 || b[at] !== comps.length) return null;
+      for (let k = 0; k < comps.length; k++) {
+        const c = comps.filter((x) => x.id === b[at + 1 + 2 * k])[0];
+        if (!c) return null;
+        c.dc = b[at + 2 + 2 * k] >> 4; c.ac = 16 + (b[at + 2 + 2 * k] & 15);
+      }
+      i = end;
+      break;
+    }
+    i = end;
+  }
+  if (comps.some((c) => !quant[c.q] || !tables[c.dc] || !tables[c.ac])) return null;
+  const cos: number[] = [];
+  for (let x = 0; x < 8; x++) for (let u = 0; u < 8; u++) cos.push((u ? 0.5 : Math.SQRT1_2 / 2) * Math.cos(((2 * x + 1) * u * Math.PI) / 16));
+  const hMax = Math.max.apply(null, comps.map((c) => c.h)), vMax = Math.max.apply(null, comps.map((c) => c.v));
+  const across = Math.ceil(w / (8 * hMax)), down = Math.ceil(h / (8 * vMax));
+  const main = comps[0];
+  if (main.h !== hMax || main.v !== vMax) return null;
+  const wide = across * hMax * 8;
+  const px = new Uint8Array(wide * down * vMax * 8);
+  let bits = 0, have = 0;
+  const fill = () => {
+    while (have <= 16) {
+      let v = 0;
+      if (i < b.length) {
+        if (b[i] !== 0xff) v = b[i++];
+        else if (b[i + 1] === 0) { v = 255; i += 2; } // else a marker: the picture's data is over, read zeros
+      }
+      bits = (bits << 8) | v;
+      have += 8;
+    }
+  };
+  const take = (n: number) => { if (!n) return 0; fill(); have -= n; return (bits >>> have) & ((1 << n) - 1); };
+  const symbol = (t: Uint16Array) => { fill(); const e = t[(bits >>> (have - 16)) & 0xffff]; have -= (e >> 8) || 16; return e & 255; };
+  const signed = (n: number) => { const v = take(n); return n && v < 1 << (n - 1) ? v - (1 << n) + 1 : v; };
+  const coef = new Float32Array(64), half = new Float32Array(64);
+  let left = every;
+  for (let m = 0; m < across * down; m++) {
+    if (every && left === 0) {
+      have = 0; bits = 0;
+      while (i < b.length - 1 && !(b[i] === 0xff && b[i + 1] >= 0xd0 && b[i + 1] <= 0xd7)) i++;
+      i += 2;
+      comps.forEach((c) => { c.last = 0; });
+      left = every;
+    }
+    left--;
+    for (let n = 0; n < comps.length; n++) {
+      const c = comps[n];
+      const q = quant[c.q], dc = tables[c.dc], ac = tables[c.ac];
+      for (let block = 0; block < c.h * c.v; block++) {
+        c.last += signed(symbol(dc));
+        const shown = n === 0;
+        if (shown) { coef.fill(0); coef[0] = c.last * q[0]; }
+        for (let k = 1; k < 64; k++) {
+          const s = symbol(ac);
+          const size = s & 15;
+          if (!size) { if (s >> 4 < 15) break; k += 15; continue; }
+          k += s >> 4;
+          const v = signed(size);
+          if (shown && k < 64) coef[ZIGZAG[k]] = v * q[k];
+        }
+        if (!shown) continue;
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+          let sum = 0;
+          for (let u = 0; u < 8; u++) sum += cos[x * 8 + u] * coef[y * 8 + u];
+          half[y * 8 + x] = sum;
+        }
+        const bx = ((m % across) * hMax + (block % c.h)) * 8, by = (Math.floor(m / across) * vMax + Math.floor(block / c.h)) * 8;
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+          let sum = 128.5;
+          for (let u = 0; u < 8; u++) sum += cos[y * 8 + u] * half[u * 8 + x];
+          px[(by + y) * wide + bx + x] = sum < 0 ? 0 : sum > 255 ? 255 : sum;
+        }
+      }
+    }
+  }
+  if (wide === w) return { w, h, px: px.subarray(0, w * h), clear: 0 };
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) out.set(px.subarray(y * wide, y * wide + w), y * w);
+  return { w, h, px: out, clear: 0 };
 }
 
 // ---------------------------------------------------------------------------------------------

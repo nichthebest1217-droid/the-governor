@@ -563,6 +563,11 @@ const IssuePdf = (function () {
     // zlib (fflate in Apps Script).
     /** One letter. x and y are the left end of its baseline, in points from the page's top left. */
     /** The visible part of a picture on the page (points from the top left; a cropped picture's crop) and its size in pixels. */
+    /**
+     * What a picture looks like, in shares from 0 to 1. clear: pixels that are see-through (clip art, cut-outs).
+     * lettering: rows that cross a line of light letters edged in dark (the white capitals of a meme).
+     * flat: pixels in the picture's four commonest tones (charts, puzzles and screenshots; photos spread out).
+     */
     const END_ARRAY = { t: ']' };
     const END_DICT = { t: '>>' };
     const EOF = { t: 'EOF' };
@@ -1294,10 +1299,12 @@ const IssuePdf = (function () {
         }
         const imageStreams = {};
         let syntheticId = -1;
-        function image(id) {
+        /** A picture as the PDF keeps it: a JPEG file, or raw pixels (gray or RGB, then transparency if it has any). */
+        const pictureStream = (id) => {
             const st = imageStreams[id] || (id > 0 ? resolve(get(id)) : null);
-            if (!isStream(st))
-                return null;
+            return isStream(st) ? st : null;
+        };
+        function stored(st) {
             const d = st.dict;
             const w = num(resolve(d.Width));
             const h = num(resolve(d.Height));
@@ -1311,7 +1318,7 @@ const IssuePdf = (function () {
             if (filters.indexOf('DCTDecode') >= 0 || filters.indexOf('DCT') >= 0) {
                 if (cs && cs.comps === 4)
                     return null; // CMYK JPEGs show inverted in many browsers
-                return { mime: 'image/jpeg', bytes: decoded(st, true), width: w, height: h };
+                return { w, h, jpeg: decoded(st, true) };
             }
             const bpc = num(resolve(d.BitsPerComponent), 8);
             if (!cs || (bpc !== 8 && !(cs.kind === 'indexed' && (bpc === 1 || bpc === 2 || bpc === 4))))
@@ -1382,7 +1389,42 @@ const IssuePdf = (function () {
                         px[o + outComps] = alpha[y * w + x];
                 }
             }
-            return { mime: 'image/png', bytes: png(w, h, channels, px, zlib), width: w, height: h };
+            return { w, h, channels, px };
+        }
+        function image(id) {
+            const st = pictureStream(id);
+            const pic = st ? stored(st) : null;
+            if (!pic)
+                return null;
+            return 'jpeg' in pic ? { mime: 'image/jpeg', bytes: pic.jpeg, width: pic.w, height: pic.h }
+                : { mime: 'image/png', bytes: png(pic.w, pic.h, pic.channels, pic.px, zlib), width: pic.w, height: pic.h };
+        }
+        const looks = {};
+        /** What a picture looks like; null when it cannot be read (a progressive JPEG, for instance). */
+        function look(id) {
+            if (id in looks)
+                return looks[id];
+            let out = null;
+            try {
+                const st = pictureStream(id);
+                const pic = st ? stored(st) : null;
+                const gray = !pic ? null : 'jpeg' in pic ? jpegGray(pic.jpeg) : pixelsGray(pic.w, pic.h, pic.channels, pic.px);
+                if (st && gray) {
+                    let clear = gray.clear;
+                    if (pic && 'jpeg' in pic) { // its transparency is a picture of its own
+                        const sm = resolve(st.dict.SMask);
+                        if (isStream(sm) && num(resolve(sm.dict.BitsPerComponent), 8) === 8 && !sm.inline && nameOf(resolve(sm.dict.Filter)) === 'FlateDecode')
+                            clear = shareBelow(decoded(sm), 16);
+                    }
+                    const small = shrink(gray);
+                    out = { clear, lettering: letteringOf(small), flat: flatness(small) };
+                }
+            }
+            catch (err) {
+                out = null;
+            }
+            looks[id] = out;
+            return out;
         }
         // ---- Pages -------------------------------------------------------------------------------------
         function page(n) {
@@ -1658,7 +1700,284 @@ const IssuePdf = (function () {
                 ops.length = 0;
             }
         }
-        return { pageCount: pages.length, info, page, image };
+        return { pageCount: pages.length, info, page, image, look };
+    }
+    // ---------------------------------------------------------------------------------------------
+    // Looking at a picture (only its brightness): enough to tell a photo from a meme, a chart or clip art
+    const shareBelow = (px, level) => { let n = 0; for (let i = 0; i < px.length; i++)
+        if (px[i] < level)
+            n++; return px.length ? n / px.length : 0; };
+    /** The brightness of raw pixels, as they look on white paper. */
+    function pixelsGray(w, h, channels, px) {
+        const out = new Uint8Array(w * h);
+        const colour = channels > 2;
+        const hasAlpha = channels === 2 || channels === 4;
+        let clear = 0;
+        for (let i = 0, o = 0; i < out.length; i++, o += channels) {
+            let v = colour ? 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2] : px[o];
+            if (hasAlpha) {
+                const a = px[o + channels - 1];
+                if (a < 16)
+                    clear++;
+                v = 255 + ((v - 255) * a) / 255;
+            }
+            out[i] = Math.round(v);
+        }
+        return { w, h, px: out, clear: out.length ? clear / out.length : 0 };
+    }
+    /** A large picture at about 600 pixels, so that lettering is measured at one size. */
+    function shrink(g) {
+        const k = Math.max(1, Math.round(Math.max(g.w, g.h) / 600));
+        if (k === 1)
+            return g;
+        const w = Math.floor(g.w / k), h = Math.floor(g.h / k);
+        const px = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) {
+                let sum = 0;
+                for (let dy = 0; dy < k; dy++)
+                    for (let dx = 0; dx < k; dx++)
+                        sum += g.px[(y * k + dy) * g.w + x * k + dx];
+                px[y * w + x] = Math.round(sum / (k * k));
+            }
+        return { w, h, px, clear: g.clear };
+    }
+    /** The share of rows that cross five or more light strokes with dark on both sides, as a line of letters does. */
+    function letteringOf(g) {
+        const LIGHT = 232, DARK = 55, EDGE = 3;
+        const widest = Math.max(4, 0.09 * g.w);
+        let rows = 0;
+        for (let y = 0; y < g.h; y++) {
+            const at = y * g.w;
+            const darkNear = (from, to) => { for (let x = Math.max(0, from); x < Math.min(g.w, to); x++)
+                if (g.px[at + x] <= DARK)
+                    return true; return false; };
+            let strokes = 0;
+            for (let x = 0; x < g.w;) {
+                if (g.px[at + x] < LIGHT) {
+                    x++;
+                    continue;
+                }
+                const start = x;
+                while (x < g.w && g.px[at + x] >= LIGHT)
+                    x++;
+                if (x - start >= 2 && x - start <= widest && darkNear(start - EDGE, start) && darkNear(x, x + EDGE))
+                    strokes++;
+            }
+            if (strokes >= 5)
+                rows++;
+        }
+        return g.h ? rows / g.h : 0;
+    }
+    /** The share of pixels within three levels of one of the picture's four commonest tones. */
+    function flatness(g) {
+        const count = [];
+        for (let v = 0; v < 256; v++)
+            count.push(0);
+        for (let i = 0; i < g.px.length; i++)
+            count[g.px[i]]++;
+        let got = 0;
+        for (let round = 0; round < 4; round++) {
+            let best = 0, bestSum = -1;
+            for (let v = 0; v < 256; v++) {
+                let sum = 0;
+                for (let d = -3; d <= 3; d++)
+                    sum += count[v + d] || 0;
+                if (sum > bestSum) {
+                    best = v;
+                    bestSum = sum;
+                }
+            }
+            got += bestSum;
+            for (let d = -3; d <= 3; d++)
+                if (best + d >= 0 && best + d < 256)
+                    count[best + d] = 0;
+        }
+        return g.px.length ? got / g.px.length : 0;
+    }
+    const ZIGZAG = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63];
+    /** The brightness of a baseline JPEG, the kind Canva writes: its first component, the colours skipped. Null for other kinds. */
+    function jpegGray(b) {
+        const word = (at) => (b[at] << 8) | b[at + 1];
+        const quant = {};
+        const tables = {}; // by the next 16 bits: the code's length and its value
+        let comps = [];
+        let w = 0, h = 0, every = 0;
+        let i = 2;
+        if (b[0] !== 0xff || b[1] !== 0xd8)
+            return null;
+        for (;;) {
+            while (i < b.length && b[i] !== 0xff)
+                i++;
+            while (i < b.length && b[i] === 0xff)
+                i++;
+            if (i >= b.length)
+                return null;
+            const marker = b[i++];
+            if (marker === 0xd9)
+                return null;
+            if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8))
+                continue;
+            const end = i + word(i);
+            let at = i + 2;
+            if (marker === 0xdb) {
+                while (at < end) {
+                    const wide = b[at] >> 4, id = b[at++] & 15;
+                    const q = [];
+                    for (let k = 0; k < 64; k++) {
+                        q.push(wide ? word(at) : b[at]);
+                        at += wide ? 2 : 1;
+                    }
+                    quant[id] = q;
+                }
+            }
+            else if (marker === 0xc4) {
+                while (at < end) {
+                    const id = b[at++];
+                    const table = new Uint16Array(65536);
+                    let value = at + 16, code = 0;
+                    for (let len = 1; len <= 16; len++) {
+                        for (let n = 0; n < b[at + len - 1]; n++) {
+                            const from = code << (16 - len);
+                            table.fill((len << 8) | b[value++], from, from + (1 << (16 - len)));
+                            code++;
+                        }
+                        code <<= 1;
+                    }
+                    tables[id] = table;
+                    at = value;
+                }
+            }
+            else if (marker === 0xc0 || marker === 0xc1) {
+                if (b[at] !== 8)
+                    return null;
+                h = word(at + 1);
+                w = word(at + 3);
+                comps = [];
+                for (let k = 0; k < b[at + 5]; k++) {
+                    const o = at + 6 + 3 * k;
+                    comps.push({ id: b[o], h: b[o + 1] >> 4, v: b[o + 1] & 15, q: b[o + 2], dc: 0, ac: 0, last: 0 });
+                }
+                if (comps.length === 1)
+                    comps[0].h = comps[0].v = 1;
+            }
+            else if (marker > 0xc1 && marker <= 0xcf && marker !== 0xc8 && marker !== 0xcc) {
+                return null; // progressive and other rare kinds
+            }
+            else if (marker === 0xdd) {
+                every = word(at);
+            }
+            else if (marker === 0xda) {
+                if (!w || !h || !comps.length || comps.length === 4 || b[at] !== comps.length)
+                    return null;
+                for (let k = 0; k < comps.length; k++) {
+                    const c = comps.filter((x) => x.id === b[at + 1 + 2 * k])[0];
+                    if (!c)
+                        return null;
+                    c.dc = b[at + 2 + 2 * k] >> 4;
+                    c.ac = 16 + (b[at + 2 + 2 * k] & 15);
+                }
+                i = end;
+                break;
+            }
+            i = end;
+        }
+        if (comps.some((c) => !quant[c.q] || !tables[c.dc] || !tables[c.ac]))
+            return null;
+        const cos = [];
+        for (let x = 0; x < 8; x++)
+            for (let u = 0; u < 8; u++)
+                cos.push((u ? 0.5 : Math.SQRT1_2 / 2) * Math.cos(((2 * x + 1) * u * Math.PI) / 16));
+        const hMax = Math.max.apply(null, comps.map((c) => c.h)), vMax = Math.max.apply(null, comps.map((c) => c.v));
+        const across = Math.ceil(w / (8 * hMax)), down = Math.ceil(h / (8 * vMax));
+        const main = comps[0];
+        if (main.h !== hMax || main.v !== vMax)
+            return null;
+        const wide = across * hMax * 8;
+        const px = new Uint8Array(wide * down * vMax * 8);
+        let bits = 0, have = 0;
+        const fill = () => {
+            while (have <= 16) {
+                let v = 0;
+                if (i < b.length) {
+                    if (b[i] !== 0xff)
+                        v = b[i++];
+                    else if (b[i + 1] === 0) {
+                        v = 255;
+                        i += 2;
+                    } // else a marker: the picture's data is over, read zeros
+                }
+                bits = (bits << 8) | v;
+                have += 8;
+            }
+        };
+        const take = (n) => { if (!n)
+            return 0; fill(); have -= n; return (bits >>> have) & ((1 << n) - 1); };
+        const symbol = (t) => { fill(); const e = t[(bits >>> (have - 16)) & 0xffff]; have -= (e >> 8) || 16; return e & 255; };
+        const signed = (n) => { const v = take(n); return n && v < 1 << (n - 1) ? v - (1 << n) + 1 : v; };
+        const coef = new Float32Array(64), half = new Float32Array(64);
+        let left = every;
+        for (let m = 0; m < across * down; m++) {
+            if (every && left === 0) {
+                have = 0;
+                bits = 0;
+                while (i < b.length - 1 && !(b[i] === 0xff && b[i + 1] >= 0xd0 && b[i + 1] <= 0xd7))
+                    i++;
+                i += 2;
+                comps.forEach((c) => { c.last = 0; });
+                left = every;
+            }
+            left--;
+            for (let n = 0; n < comps.length; n++) {
+                const c = comps[n];
+                const q = quant[c.q], dc = tables[c.dc], ac = tables[c.ac];
+                for (let block = 0; block < c.h * c.v; block++) {
+                    c.last += signed(symbol(dc));
+                    const shown = n === 0;
+                    if (shown) {
+                        coef.fill(0);
+                        coef[0] = c.last * q[0];
+                    }
+                    for (let k = 1; k < 64; k++) {
+                        const s = symbol(ac);
+                        const size = s & 15;
+                        if (!size) {
+                            if (s >> 4 < 15)
+                                break;
+                            k += 15;
+                            continue;
+                        }
+                        k += s >> 4;
+                        const v = signed(size);
+                        if (shown && k < 64)
+                            coef[ZIGZAG[k]] = v * q[k];
+                    }
+                    if (!shown)
+                        continue;
+                    for (let y = 0; y < 8; y++)
+                        for (let x = 0; x < 8; x++) {
+                            let sum = 0;
+                            for (let u = 0; u < 8; u++)
+                                sum += cos[x * 8 + u] * coef[y * 8 + u];
+                            half[y * 8 + x] = sum;
+                        }
+                    const bx = ((m % across) * hMax + (block % c.h)) * 8, by = (Math.floor(m / across) * vMax + Math.floor(block / c.h)) * 8;
+                    for (let y = 0; y < 8; y++)
+                        for (let x = 0; x < 8; x++) {
+                            let sum = 128.5;
+                            for (let u = 0; u < 8; u++)
+                                sum += cos[y * 8 + u] * half[u * 8 + x];
+                            px[(by + y) * wide + bx + x] = sum < 0 ? 0 : sum > 255 ? 255 : sum;
+                        }
+                }
+            }
+        }
+        if (wide === w)
+            return { w, h, px: px.subarray(0, w * h), clear: 0 };
+        const out = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++)
+            out.set(px.subarray(y * wide, y * wide + w), y * w);
+        return { w, h, px: out, clear: 0 };
     }
     // ---------------------------------------------------------------------------------------------
     // PNG writing (for pictures the PDF stores as raw pixels)
@@ -1718,6 +2037,7 @@ const IssuePdf = (function () {
     // place with confidence (a box without a byline, a picture without an article) is listed, never
     // guessed into an article. Runs in Node (tests) and in Apps Script (the publisher).
     /** 'row': pictures side by side (an article's cover, when no one photo stands out). */
+    /** What a picture is when it is not a photo. A graphic is a chart, puzzle or screenshot; an aside stands alone by its caption. */
     const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
     const YEAR_MARK = /[‘’'`´]\s?\d{2}\b/;
     const ROMAN = { I: 1, V: 5, X: 10, L: 50, C: 100 };
@@ -1743,6 +2063,11 @@ const IssuePdf = (function () {
     const family = (f) => f.replace(/^[A-Z]{6}\+/, '').replace(/[-,](Bold|Italic|Oblique|Regular|Medium|Semibold|Light)\w*$/i, '').replace(/(PS)?MT$/, '').replace(/PS$/, '');
     const median = (xs) => { const s = xs.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
     const clean = (s) => s.replace(/\s+/g, ' ').trim();
+    /** A name with a class year, as the contributors box lists them: "DK Rhee’28" -> ["DK Rhee", "28"]. */
+    const person = (text) => {
+        const m = /^(.{2,40}?)\s*[‘’'`´]\s?(\d{2})$/.exec(clean(text));
+        return m && /[a-z]/.test(m[1]) ? [m[1], m[2]] : null;
+    };
     // "1. Apple cider donuts", "2)Cinnamon rolls", "• Free blocks" (but not "35.5% of students").
     const LIST_ITEM = /^(?:(\d{1,2})[.)]\s*(?=[A-Za-z“"‘'])|[•●▪]\s*)/;
     // ---------------------------------------------------------------------------------------------
@@ -1964,15 +2289,23 @@ const IssuePdf = (function () {
             }
             const content = lines.filter((l) => header.indexOf(l) < 0 && l.top < footerTop);
             // The contributors box: its title and everything under it in its column (names, "Editors", "Writers").
-            content.filter((l) => l.bold && l.size >= 1.2 * bodySize && /^(contributors|staff|masthead|editorial board)$/i.test(l.text)).forEach((t) => {
+            const listed = (t, reach) => content.filter((l) => !l.role && l !== t && l.top > t.top && !parted(t.bottom, l.top, l.cx) && Math.abs(l.cx - t.cx) < reach).sort((a, b) => a.top - b.top);
+            const takeNames = (t, reach) => {
                 t.role = 'masthead';
-                content.filter((l) => !l.role && l.top > t.top && !parted(t.bottom, l.top, l.cx) && Math.abs(l.cx - t.cx) < 120).forEach((l) => {
+                listed(t, reach).forEach((l) => {
                     l.role = 'masthead';
-                    const m = /^(.*?)\s*[‘’'`´]\s?(\d{2})$/.exec(clean(l.text));
-                    if (m && /[a-z]/.test(m[1]))
-                        mastheadNames.push([m[1], m[2]]);
+                    const who = person(l.text);
+                    if (who)
+                        mastheadNames.push(who);
                 });
-            });
+            };
+            content.filter((l) => l.bold && l.size >= 1.2 * bodySize && /^(contributors|staff|masthead|editorial board)$/i.test(l.text)).forEach((t) => takeNames(t, 120));
+            // Its title can be set small, and its headings far apart: "Editors" or "Writers" over names with class years is
+            // the box too, and so are the other such headings beside them ("Advisor").
+            const headings = content.filter((l) => !l.role && l.bold && /^(contributors|staff|masthead|editorial board|(staff )?(editors?|writers?|reporters?|photographers?|designers?)|(faculty )?advis[eo]rs?)$/i.test(l.text));
+            const sure = headings.filter((t) => listed(t, 70).slice(0, 3).filter((l) => person(l.text)).length >= 2);
+            headings.filter((t) => sure.some((o) => Math.abs(o.top - t.top) < 320 && !parted(Math.min(o.top, t.top), Math.max(o.top, t.top), t.cx)))
+                .sort((a, b) => b.top - a.top).forEach((t) => takeNames(t, 70));
             // Pictures: not decorations (small cut-outs with a transparent background, anything off the page,
             // a background), not in the header. A small photo (opaque) still counts.
             const pictures = p.images.filter((im) => {
@@ -2044,7 +2377,7 @@ const IssuePdf = (function () {
             content.filter((l) => !l.role && l.italic && !l.bold && YEAR_MARK.test(l.text) && l.size >= bodySize && l.text.length < 60)
                 .forEach((l) => { l.role = 'credit'; credits.push({ line: l, image: null }); });
             const offPage = p.images.filter((im) => (im.x1 - im.x0) * (im.y1 - im.y0) >= 20000 && (im.x1 > p.width + 3 || im.x0 < -3) && im.y0 > headerBottom && im.y1 - im.y0 > 0.3 * p.height);
-            offPage.forEach((im) => orphanImages.push({ page: p.number, image: im }));
+            offPage.forEach((im) => orphanImages.push({ page: p.number, image: im, kind: 'graphic', caption: null, under: null, from: null }));
             // Captions: small text right under a picture.
             const captions = {};
             pictures.forEach((im) => {
@@ -2052,12 +2385,19 @@ const IssuePdf = (function () {
                     .sort((a, b) => a.top - b.top);
                 const beside = under.length ? [] : content.filter((l) => !l.role && l.size <= 0.85 * bodySize && l.top < im.y1 && l.bottom > im.y0
                     && ((l.x0 >= im.x1 - 2 && l.x0 - im.x1 <= 15) || (l.x1 <= im.x0 + 2 && im.x0 - l.x1 <= 15))).sort((a, b) => a.top - b.top);
-                const found = under.length ? under : beside;
+                // Or a little lower, with an ornament (a garland) drawn between: a short line in the captions' manner, centred
+                // under the picture, with no text or picture in between.
+                const middle = (im.x0 + im.x1) / 2;
+                const lower = under.length || beside.length ? [] : content.filter((l) => !l.role && !l.bold && l.font !== bodyFont && l.size < 0.97 * bodySize && l.text.length <= 80
+                    && l.top - im.y1 > 16 && l.top - im.y1 <= 45 && Math.abs(l.cx - middle) <= 6
+                    && !content.some((o) => o !== l && o.cx > im.x0 && o.cx < im.x1 && o.top >= im.y1 - 2 && o.top < l.top)
+                    && !pictures.some((o) => o !== im && o.x0 < im.x1 && o.x1 > im.x0 && o.y0 >= im.y1 - 2 && o.y0 < l.top));
+                const found = under.length ? under : beside.length ? beside : lower;
                 if (found.length) {
                     // Its further lines: the same face, each just under the last, however far below the picture they reach.
                     const first = found[0];
                     const more = content.filter((l) => !l.role && l !== first && l.top > first.top && l.font === first.font && Math.abs(l.size - first.size) < 0.5
-                        && (under.length ? l.cx > im.x0 - 10 && l.cx < im.x1 + 10 : Math.abs(l.x0 - first.x0) < 15)).sort((a, b) => a.top - b.top);
+                        && (beside.length ? Math.abs(l.x0 - first.x0) < 15 : l.cx > im.x0 - 10 && l.cx < im.x1 + 10)).sort((a, b) => a.top - b.top);
                     const parts = [first];
                     found.slice(1).concat(more.filter((l) => found.indexOf(l) < 0)).sort((a, b) => a.top - b.top).forEach((l) => { if (l.top > parts[parts.length - 1].top && l.top - parts[parts.length - 1].bottom < 1.4 * l.size)
                         parts.push(l); });
@@ -2144,6 +2484,24 @@ const IssuePdf = (function () {
                 }));
                 return best.head;
             };
+            // What a picture without a caption is, if not a photo: clip art is cut out, with nothing around it; a comic strip
+            // is far taller than wide; a meme has white letters edged in black over a photo. A picture that cannot be
+            // looked at counts as a photo.
+            const kindOf = (im) => {
+                const look = pdf.look ? pdf.look(im.id) : null;
+                if (look && look.clear >= 0.1)
+                    return 'clip art';
+                if (im.y1 - im.y0 > 2.6 * (im.x1 - im.x0))
+                    return 'comic strip';
+                if (look && look.lettering >= 0.03)
+                    return look.flat < 0.63 ? 'meme' : 'graphic';
+                return look && look.flat >= 0.72 ? 'graphic' : null;
+            };
+            // A cut-out between an article's headline and its text is a portrait; one under the text is decoration.
+            const opens = (im, h) => {
+                const column = h.body.filter((l) => l.x0 < im.x1 && l.x1 > im.x0);
+                return column.some((l) => l.top >= im.y1 - 10) && !column.some((l) => l.bottom <= im.y0 + 10);
+            };
             const claims = [];
             pictures.filter((im) => artworks.indexOf(im) < 0).forEach((im) => {
                 const cap = captionOf(im);
@@ -2152,50 +2510,74 @@ const IssuePdf = (function () {
                 const work = cap ? /^(.{4,}?)\s+by\s+[A-Z]/.exec(cap) : null;
                 const host = work ? hostOf(work[1]) : null;
                 if (host) {
-                    claims.push({ im, head: host, named: true });
+                    claims.push({ im, head: host, kind: null, named: true });
                     return;
                 }
                 // A credited work of its own ("Dumber & G-Dawg by Lana Hardin '27") or a preview of another page stands alone.
                 if (cap && ((/\bby\s+[A-Z]/.test(cap) && !/^(photos?|photographs?|images?|graphics?|courtesy)\b/i.test(cap)) || /^(preview|coming up|next issue|see page)\b/i.test(cap))) {
-                    claims.push({ im, head: null, alone: true });
+                    claims.push({ im, head: null, kind: 'aside' });
                     return;
                 }
                 if (cap)
                     head = named(cap);
                 if (head) {
-                    claims.push({ im, head, named: true });
+                    claims.push({ im, head, kind: null, named: true });
                     return;
                 }
-                if (!head) {
-                    let bestD = Infinity;
-                    const over = textAbove(centre, im.y0);
-                    pageHeads.filter((h) => h.top < im.y1 && !parted(h.bottom - 2, im.y0, centre) && !walled(centre, h.cx, (im.y0 + im.y1) / 2)).forEach((h) => {
-                        const boxes = [h].concat(h.body);
-                        const left = Math.min.apply(null, boxes.map((b) => b.x0));
-                        const right = Math.max.apply(null, boxes.map((b) => b.x1));
-                        const last = Math.max.apply(null, boxes.map((b) => b.bottom));
-                        if (!cap && im.y0 > last + 15)
-                            return;
-                        // Not across the page from the article, nor under another article's column.
-                        if (!cap && (centre < left || centre > right) && (Math.max(0, left - im.x1, im.x0 - right) > 40 || (over && over !== h)))
-                            return;
-                        const textArea = (right - left) * (last - h.top);
-                        if (!cap && (im.x1 - im.x0) * (im.y1 - im.y0) > 1.2 * textArea)
-                            return;
-                        const d = Math.min.apply(null, boxes.map((l) => dist(im, l))) + (centre < left || centre > right ? 100 : 0);
-                        if (d < bestD) {
-                            bestD = d;
-                            head = h;
-                        }
-                    });
-                }
-                claims.push({ im, head });
+                let bestD = Infinity;
+                const over = textAbove(centre, im.y0);
+                pageHeads.filter((h) => h.top < im.y1 && !parted(h.bottom - 2, im.y0, centre) && !walled(centre, h.cx, (im.y0 + im.y1) / 2)).forEach((h) => {
+                    const boxes = [h].concat(h.body);
+                    const left = Math.min.apply(null, boxes.map((b) => b.x0));
+                    const right = Math.max.apply(null, boxes.map((b) => b.x1));
+                    const last = Math.max.apply(null, boxes.map((b) => b.bottom));
+                    if (!cap && im.y0 > last + 15)
+                        return;
+                    // Not across the page from the article, nor under another article's column.
+                    if (!cap && (centre < left || centre > right) && (Math.max(0, left - im.x1, im.x0 - right) > 40 || (over && over !== h)))
+                        return;
+                    const textArea = (right - left) * (last - h.top);
+                    if (!cap && (im.x1 - im.x0) * (im.y1 - im.y0) > 1.2 * textArea)
+                        return;
+                    const d = Math.min.apply(null, boxes.map((l) => dist(im, l))) + (centre < left || centre > right ? 100 : 0);
+                    if (d < bestD) {
+                        bestD = d;
+                        head = h;
+                    }
+                });
+                const kind = cap ? null : kindOf(im);
+                const near = head;
+                if (near && (kind === 'meme' || kind === 'comic strip' || (kind === 'clip art' && !opens(im, near))))
+                    claims.push({ im, head: null, kind, from: near });
+                else
+                    claims.push({ im, head: near, kind });
             });
+            // Photos without captions printed together, side by side or one right under the other, go to one article.
+            const together = (a, b) => {
+                const gapX = Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1), gapY = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1);
+                const ax = (a.x0 + a.x1) / 2, bx = (b.x0 + b.x1) / 2;
+                const level = Math.abs(a.y0 - b.y0) < 8 && Math.abs(a.y1 - b.y1) < 0.15 * (a.y1 - a.y0);
+                const stacked = Math.abs(a.x0 - b.x0) < 10 && Math.abs(a.x1 - b.x1) < 10;
+                return (level && gapX > -5 && gapX <= 20 && !walled(ax, bx, (a.y0 + a.y1) / 2)) || (stacked && gapY > -5 && gapY <= 25 && !parted(Math.min(a.y1, b.y1), Math.max(a.y0, b.y0), ax));
+            };
+            const loose = (c) => !c.kind && !captionOf(c.im);
+            for (let more = true; more;) {
+                more = false;
+                claims.forEach((c) => {
+                    if (c.head || !loose(c))
+                        return;
+                    const mate = claims.filter((o) => o.head && loose(o) && together(o.im, c.im))[0];
+                    if (mate) {
+                        c.head = mate.head;
+                        more = true;
+                    }
+                });
+            }
             // Captioned pictures in a row go together.
             claims.forEach((c) => {
-                if (!captionOf(c.im) || c.alone)
+                if (!captionOf(c.im) || c.kind)
                     return;
-                const row = claims.filter((o) => captionOf(o.im) && !o.alone && Math.abs(o.im.y0 - c.im.y0) < 8);
+                const row = claims.filter((o) => captionOf(o.im) && !o.kind && Math.abs(o.im.y0 - c.im.y0) < 8);
                 if (row.length < 2)
                     return;
                 const votes = {};
@@ -2208,10 +2590,17 @@ const IssuePdf = (function () {
                     row.forEach((o) => { if (!o.named)
                         o.head = pageHeads[Number(top)]; });
             });
-            claims.forEach((c) => { if (c.head)
-                c.head.images.push(c.im);
-            else
-                orphanImages.push({ page: p.number, image: c.im }); });
+            const firstHead = Math.min.apply(null, pageHeads.map((h) => h.top).concat(p.height));
+            claims.forEach((c) => {
+                if (c.head) {
+                    c.head.images.push(c.im);
+                    return;
+                }
+                if (c.kind && c.im.y1 <= firstHead)
+                    return; // part of the nameplate
+                const above = textAbove((c.im.x0 + c.im.x1) / 2, c.im.y0);
+                orphanImages.push({ page: p.number, image: c.im, kind: c.kind || kindOf(c.im), caption: captionOf(c.im), under: above ? above.text : null, from: c.from ? c.from.text : null });
+            });
             (pageHeads).forEach((h) => { (h).captionOf = captionOf; });
             pageHeads.forEach((h) => heads.push(h));
             // The Student Arts page: one gallery of the artworks, credited to their artists.
@@ -2228,9 +2617,10 @@ const IssuePdf = (function () {
             }
         });
         // Writers' names in their usual spelling: the issue's contributors box and names already known.
+        // The website's spelling comes first: the box has had both "Porter Lalime" and "Porter LaLime".
         const known = {};
-        (opts.knownNames || []).forEach((n) => { known[clean(n).toLowerCase()] = clean(n); });
         mastheadNames.forEach(([name, yy]) => { known[name.toLowerCase()] = name; out.contributors.push(name + " '" + yy); });
+        (opts.knownNames || []).forEach((n) => { known[clean(n).toLowerCase()] = clean(n); });
         // Articles, in print order: page, then top to bottom in rows, each row left to right.
         heads.sort((a, b) => a.page - b.page || Math.round(a.top / 60) - Math.round(b.top / 60) || a.cx - b.cx);
         heads.forEach((h) => {
@@ -2264,9 +2654,18 @@ const IssuePdf = (function () {
             }
             delete (a).creditLines;
         });
-        const lost = orphanImages.length;
-        if (lost)
-            out.skipped.push(lost + (lost === 1 ? ' picture' : ' pictures') + ' not placed in an article (pages ' + Array.from(new Set(orphanImages.map((o) => o.page))).join(', ') + '): see the PDF');
+        // A photo without a sure article is named first, for an editor to place. A picture that was in an article's place but
+        // does not look like a photo is named too. The rest (puzzles, comics, memes, clip art) is only counted.
+        const LIKE = { 'clip art': 'clip art', 'comic strip': 'a comic strip', meme: 'a meme', graphic: 'a chart or puzzle', aside: 'a piece of its own' };
+        orphanImages.filter((o) => o.kind && o.from).forEach((o) => { out.skipped.push('Left out of "' + o.from + '" (page ' + o.page + '): a picture that looks like ' + LIKE[o.kind]); });
+        const rest = orphanImages.filter((o) => o.kind && !o.from);
+        if (rest.length) {
+            const on = rest.map((o) => o.page).filter((n, i, list) => list.indexOf(n) === i);
+            out.skipped.push(rest.length + (rest.length === 1 ? ' picture that is not a photo' : ' pictures that are not photos') + ' (memes, puzzles, comics, clip art) left in the PDF: ' + (on.length === 1 ? 'page ' : 'pages ') + on.join(', '));
+        }
+        orphanImages.filter((o) => !o.kind).reverse().forEach((o) => {
+            out.skipped.unshift('ADD BY HAND: the photo on page ' + o.page + (o.caption ? ' captioned "' + o.caption + '"' : o.under ? ' under "' + o.under + '"' : '') + ' is in no article, because the page does not show which one it belongs to');
+        });
         Object.keys(orphanText).forEach((pg) => { if (orphanText[Number(pg)] > 2)
             out.skipped.push('Text on page ' + pg + ' that is not under any headline (' + orphanText[Number(pg)] + ' lines): see the PDF'); });
         return out;
