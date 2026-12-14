@@ -45,6 +45,14 @@ test('no drawing is cut off on a wide screen', () => {
   assert.ok(footer[0] >= 5120);
 });
 
+test('the whole scene fits on a phone', () => {
+  // It was cropped: a fixed height kept the schoolhouse and the chapel off the sides of a narrow screen.
+  const css = readFileSync(p('src/styles/christmas.css'), 'utf8');
+  const vw = Number(/--scene: min\(236px, ([\d.]+)vw\);/.exec(css)![1]);
+  assert.equal(css.match(/--scene:/g)!.length, 1, 'one size rule for every screen');
+  assert.ok(236 / (vw / 100) >= 2 * 353, 'from the middle to the end of the chapel is 353 of its 5200 units');
+});
+
 test('a story about a loss is never decorated', { skip }, () => {
   const page = on('2026-12-14').render(loss.path, {});
   assert.equal(page.festive, false);

@@ -88,6 +88,12 @@ themselves on January 2. A story about a death or a loss is never decorated (by 
 "Loss" and so on), and any reader can take the decorations down at the bottom of a page. The dates are at the top of
 `google-workspace/site/christmas.js`; they are set for 2026, so change them to bring it back another year.
 
+**Mini Games** (in the menu, and above *In print* on the front page) need no upkeep. *Missing Word* picks its headlines
+from the stories on the site, so it grows with every issue; a story about a death or a loss is never used. The history
+in *In Order* comes from the school archives' blog, and every moment links to its source. To add one, put a line in
+`HISTORY` at the top of `google-workspace/site/games.js`: the year, the moment (without the year), a sentence to show
+afterwards, and the address of the post. Never add one without a source.
+
 The **Masthead** tab (one person per row: group, name, optional role) and the **Site** tab (contact emails,
 masthead school year) work the same way and update the site within a minute.
 

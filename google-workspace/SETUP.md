@@ -17,6 +17,7 @@ nothing depends on GitHub.
 | **Print issues** | Drive folder "The Governor: print issues" in the owner's Drive, shared with the Sheet's editors: drop an issue's PDF here; a folder of Docs per issue appears inside | Splitting: [`scripts/lib/pdf-read.ts`](../scripts/lib/pdf-read.ts), [`scripts/lib/issue-split.ts`](../scripts/lib/issue-split.ts); try it on a PDF with `node scripts/split-issue.ts <file>` |
 | The pages' design | [`site/app.js`](site/app.js) and `src/styles/` | built into Page.html by `node scripts/build-gas.ts` |
 | Christmas decorations (December 2026) | [`site/christmas.js`](site/christmas.js), `src/styles/christmas.css`, masthead drawn by `node scripts/christmas-nameplate.mjs` | built into Page.html; they go up and come down by date |
+| Mini games | [`site/games.js`](site/games.js) (the history and its sources are at the top), `src/styles/games.css` | built into Page.html |
 | For editors | The Sheet's **How to publish** tab, and [EDITORIAL_HANDBOOK.md](../EDITORIAL_HANDBOOK.md) | |
 
 ## How it works

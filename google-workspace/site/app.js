@@ -26,7 +26,7 @@
     { slug: 'sports', label: 'Sports' }, { slug: 'humor-fun', label: 'Humor & Fun' }, { slug: 'people', label: 'People' },
     { slug: 'school-culture', label: 'School Culture' },
   ];
-  const MORE = [{ path: '/archives/', label: 'Archives' }, { path: '/about/', label: 'About' }];
+  const MORE = [{ path: '/games/', label: 'Games' }, { path: '/archives/', label: 'Archives' }, { path: '/about/', label: 'About' }];
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const PAGE_SIZE = 12;
   const ICONS = {
@@ -105,6 +105,7 @@
   /**
    * data: { articles (newest first), authors, issues, settings, brand }.
    * options.appUrl: the publisher's web address, for links readers open in a new tab or share.
+   * options.games: the mini games (games.js), options.season: the Christmas decorations (christmas.js).
    */
   function createApp(data, options) {
     const appUrl = (options && options.appUrl) || '';
@@ -129,6 +130,7 @@
     const sectionArticles = (slug) => articles.filter((a) => a.section === slug || (a.secondarySections || []).indexOf(slug) >= 0);
     // In December the pages wear their Christmas decorations (christmas.js); the rest of the year there is no season.
     const season = options && options.season ? options.season({ esc: esc }) : null;
+    const games = (options && options.games) || null;
     let festive = false; // the page being drawn wears them
     let dressable = false; // it may (not a story about a loss)
 
@@ -194,7 +196,7 @@
       const current = (target) => (isCurrent(target) ? ' aria-current="page"' : '');
       const issue = home.currentIssue ? issueById.get(home.currentIssue) : null;
       const sectionLinks = SECTIONS.map((s) => '<li>' + link('/' + s.slug + '/', esc(s.label), current('/' + s.slug + '/')) + '</li>').join('');
-      const more = MORE.map((m) => '<li>' + link(m.path, esc(m.label), current(m.path)) + '</li>').join('');
+      const more = MORE.filter((m) => games || m.path !== '/games/').map((m) => '<li>' + link(m.path, esc(m.label), current(m.path)) + '</li>').join('');
       // While a print issue with its own nameplate (a Halloween one, say) is the latest, the website wears it too.
       const special = issue && issue.nameplate && issue.nameplate.id ? issue : null;
       const full = (special ? special.nameplate : brand.nameplate) || {};
@@ -229,7 +231,7 @@
           + (wordmark ? '<img class="word" src="' + esc(wordmark.src) + '" width="2539" height="322" alt="' + esc(SITE.name) + '" loading="lazy" decoding="async">' : esc(SITE.name)), ' class="name"')
         + '<p class="blurb">' + esc(SITE.description) + ' Written, edited and produced by students in ' + esc(SITE.location) + '.</p>'
         + '<p class="motto">' + esc(SITE.motto) + '</p></div>'
-        + '<nav aria-label="Footer sections"><h2>Sections</h2>' + list(SECTIONS.map((s) => '<li>' + link('/' + s.slug + '/', esc(s.label)) + '</li>')) + '</nav>'
+        + '<nav aria-label="Footer sections"><h2>Sections</h2>' + list(SECTIONS.map((s) => '<li>' + link('/' + s.slug + '/', esc(s.label)) + '</li>').concat(games ? ['<li>' + link('/games/', 'Mini Games') + '</li>'] : [])) + '</nav>'
         + '<nav aria-label="Footer archive"><h2>Archive</h2>' + list([['/archives/', 'All articles'], ['/issues/', 'Print issues'], ['/authors/', 'Writers'], ['/search/', 'Search']].map((x) => '<li>' + link(x[0], x[1]) + '</li>')) + '</nav>'
         + '<nav aria-label="Footer newspaper"><h2>The paper</h2>' + list([['/about/', 'About'], ['/masthead/', 'Masthead'], ['/join/', 'Join the staff'], ['/contact/', 'Contact &amp; tips'], ['/corrections/', 'Corrections'], ['/privacy/', 'Privacy']].map((x) => '<li>' + link(x[0], x[1]) + '</li>')
           .concat(SITE.social.map((x) => '<li>' + external(x.href, esc(x.label)) + '</li>'))) + '</nav>'
@@ -313,7 +315,7 @@
         out += '<section class="picks" aria-labelledby="picks-head"><div class="wrap"><div class="band-head"><h2 id="picks-head">Editors’ Picks</h2></div>'
           + '<div class="row-4 uniform">' + picks.map((a) => storyCard(a, { size: 'small', dekLength: 150, sizes: '(min-width: 1024px) 290px, 50vw' })).join('') + '</div></div></section>';
       }
-      out += bands.map((b, i) => sectionBand(b.slug, b.label, b.list, i % 2 === 1)).join('');
+      out += bands.map((b, i) => sectionBand(b.slug, b.label, b.list, i % 2 === 1)).join('') + (games ? games.band(link) : '');
       if (promoted && (promoted.pdf || promotedCover)) {
         out += '<section class="wrap band" aria-labelledby="issue-head"><div class="print-callout">'
           + (promotedCover ? '<a class="page" href="' + esc(url('/issues/' + promoted.id + '/')) + '" data-route="/issues/' + esc(promoted.id) + '/" target="_top" tabindex="-1" aria-hidden="true">' + imgTag(promotedCover, '220px') + '</a>' : '')
@@ -562,6 +564,7 @@
         + '<li><strong>Hosting.</strong> The pages are served by Google (Google Sites, Apps Script and Drive, in the school’s Google account). Like any web host, Google may log technical details such as IP addresses.</li>'
         + '<li><strong>Search</strong> sends what you type to the paper’s own script, only to find matching articles. It is not stored.</li>'
         + '<li><strong>Fonts</strong> come from Google Fonts; pictures and PDFs from Google Drive.</li>'
+        + (games ? '<li><strong>Games</strong> keep your best results in your own browser, and nowhere else.</li>' : '')
         + '<li><strong>Email.</strong> If you write to the staff, we see your address and message and use them only to reply or to consider your letter or tip.</li></ul>'
         + '<p>Subscriber lists and comments from the paper’s earlier website were not carried over to this one.</p>'
         + '<p>Students named or pictured in an article who have a concern can ' + link('/contact/', 'contact the editors') + '.</p>') };
@@ -607,6 +610,7 @@
       if ((m = /^\/archives\/(\d{4}-\d{4})\/$/.exec(path))) return { kind: 'archive-year', path: path, year: m[1] };
       if (path === '/authors/') return { kind: 'authors', path: path };
       if ((m = /^\/authors\/([a-z0-9-]+)\/$/.exec(path))) return { kind: 'author', path: path, slug: m[1] };
+      if (games && (m = /^\/games\/(?:([a-z-]+)\/)?$/.exec(path))) return { kind: 'games', path: path, slug: m[1] || '' };
       if (path === '/issues/') return { kind: 'issues', path: path };
       if ((m = /^\/issues\/([a-z0-9-]+)\/$/.exec(path))) return { kind: 'issue', path: path, id: m[1] };
       if (path === '/search/') return { kind: 'search', path: path, q: q ? decodeURIComponent(q.replace(/\+/g, ' ')) : '' };
@@ -634,6 +638,7 @@
         case 'issues': page = issuesPage(); break;
         case 'issue': page = issuePage(r.id); break;
         case 'search': page = searchPage(r.q, (extra.results || {})[r.q]); break;
+        case 'games': page = games.page(r.slug, { link: link }); break;
         case 'about': page = aboutPage(); break;
         case 'masthead': page = mastheadPage(); break;
         case 'corrections': page = correctionsPage(); break;
@@ -646,7 +651,7 @@
       return { kind: r.kind, path: r.path, title: page.title ? page.title + ' | ' + SITE.name : SITE.name + ' | ' + SITE.description.replace(/\.$/, ''), html: frame(r.path, page.main), article: r.article || null, q: r.q || '', festive: festive };
     }
 
-    return { render: render, resolve: resolve, url: url };
+    return { render: render, resolve: resolve, url: url, link: link };
   }
 
   // ---- in the browser --------------------------------------------------------------------
@@ -655,7 +660,8 @@
     const doc = global.document;
     const run = global.google && global.google.script;
     const xmas = global.GovernorChristmas && global.GovernorChristmas.active(new Date()) ? global.GovernorChristmas : null;
-    const app = createApp(boot.data, { appUrl: boot.appUrl, season: xmas ? (helpers) => xmas.create(helpers, new Date()) : null });
+    const games = global.GovernorGames || null;
+    const app = createApp(boot.data, { appUrl: boot.appUrl, games: games, season: xmas ? (helpers) => xmas.create(helpers, new Date()) : null });
     const bodies = Object.assign({}, boot.bodies || {});
     const results = {};
     const root = doc.getElementById('app');
@@ -667,6 +673,7 @@
       root.innerHTML = out.html;
       doc.title = out.title;
       hydrate(out);
+      if (games) games.wake(doc, { articles: boot.data.articles || [], link: app.link });
       if (xmas) xmas.wake(doc, out, () => draw(currentPath));
       return out;
     }
