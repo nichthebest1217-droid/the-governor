@@ -46,6 +46,38 @@ test('the front page keeps the approved layout', { skip }, () => {
   assert.match(html, /src="https:\/\/lh3\.googleusercontent\.com\/d\/[^"=]+=w\d+"/, 'pictures come from Drive');
 });
 
+test('the front page always has an arts story at the top, never two from Sports, whatever the newest issue holds', () => {
+  // Issue IV (December 2026): two sports previews came up beside the lead and the concert did not.
+  const story = (order: number, section: string, title: string, issueId: string | null = 'i4', day = '2026-12-11') => ({ id: day + '-' + title.toLowerCase().replace(/\W+/g, '-'), path: `/${day.replace(/-/g, '/')}/${title.toLowerCase().replace(/\W+/g, '-')}/`,
+    title, section, secondarySections: [], publishedAt: day, authors: [], paras: ['Text.'], minutes: 1, kind: 'article', issueId, printOrder: order, cover: title === 'Holiday' ? { id: 'h', w: 615, h: 410, alt: '' } : null });
+  const issue4 = [story(11, 'school-culture', 'Assembly'), story(6, 'sports', 'Basketball'), story(8, 'school-culture', 'Dining'), story(5, 'sports', 'Hockey'), story(3, 'school-culture', 'Holiday'), story(9, 'people', 'Hall of Famer'), story(1, 'opinion', 'Midterms'), story(2, 'opinion', 'Semi'), story(4, 'arts', 'Winter Concert')];
+  const older = [story(10, 'sports', 'Wrestling', 'i3', '2026-11-17'), story(8, 'arts', 'Visual Arts', 'i3', '2026-11-17'), story(6, 'opinion', 'Mansion House', 'i3', '2026-11-17'), story(2, 'school-culture', 'Admissions', 'i3', '2026-11-17')];
+  const issue = { id: 'i4', title: 'Issue IV', season: 'Fall', year: 2026, number: 4, dateLabel: 'December 11, 2026', notes: [], pages: [], pdf: { id: 'pdf4' }, cover: null };
+  const top = (articles: any[], issues: any[] = [issue], homepage = {}) => {
+    const html = A.createApp({ articles, authors: {}, issues, brand: {}, settings: { homepage } }, { appUrl: APP }).render('/', { bodies: {} }).html;
+    const part = (from: string, to: string) => [...new Set([...html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from))).matchAll(/data-route="(\/20\d\d\/[^"]+)"/g)].map((m) => articles.find((a) => a.path === m[1]).title))];
+    return { rail: part('class="rail"', 'id="latest-head"'), latest: part('id="latest-head"', '</section>') };
+  };
+  const section = (t: string) => issue4.concat(older).find((a) => a.title === t)!.section;
+  const check = (r: { rail: unknown[]; latest: unknown[] }, label: string) => {
+    const all = r.rail.concat(r.latest) as string[];
+    assert.ok((r.rail as string[]).some((t) => section(t) === 'arts'), label + ': arts beside the lead');
+    assert.ok(all.filter((t) => section(t) === 'sports').length <= 1, label + ': one sports story at most');
+  };
+  const now = top(issue4.concat(older));
+  assert.deepEqual(now.rail, ['Midterms', 'Winter Concert', 'Hockey', 'Hall of Famer'], 'one story a section, in print order');
+  check(now, 'the issue published');
+  check(top(issue4.concat(older), []), 'its articles live before the issue is');
+  const without = top(issue4.filter((a) => a.section !== 'arts').concat(older));
+  check(without, 'no arts story in the issue');
+  assert.ok((without.rail as string[]).includes('Visual Arts'), 'the newest one from an earlier issue');
+  // The editors' own choices stay; arts then leads Latest.
+  const chosen = ['Midterms', 'Semi', 'Dining', 'Hockey'];
+  const pinned = top(issue4.concat(older), [issue], { secondary: chosen.map((t) => issue4.find((a) => a.title === t)!.id) });
+  assert.deepEqual(pinned.rail, chosen);
+  assert.ok((pinned.latest as string[]).includes('Winter Concert') && !(pinned.latest as string[]).includes('Basketball'));
+});
+
 test('links work inside the page and as shared addresses', { skip }, () => {
   const html = page('/').html;
   const links = [...html.matchAll(/<a href="([^"]*)" data-route="([^"]*)" target="_top"/g)];

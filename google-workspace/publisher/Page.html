@@ -694,17 +694,38 @@ figcaption, .caption { font: 400 0.75rem/1.45 var(--font-ui); color: var(--ink-f
       articles.forEach((a) => { if (a.issueId) perIssue.set(a.issueId, (perIssue.get(a.issueId) || 0) + 1); });
       const first = articles[0];
       const editionIssue = first && first.issueId && (perIssue.get(first.issueId) || 0) >= 3 ? issueById.get(first.issueId) : null;
-      const edition = !first ? [] : editionIssue
-        ? articles.filter((a) => a.issueId === editionIssue.id).sort((a, b) => (a.printOrder == null ? 999 : a.printOrder) - (b.printOrder == null ? 999 : b.printOrder))
-        : articles.filter((a) => dayOf(a.publishedAt) === dayOf(first.publishedAt));
+      const edition = articles.filter((a) => (editionIssue ? a.issueId === editionIssue.id : dayOf(a.publishedAt) === dayOf(first.publishedAt)))
+        .sort((a, b) => (a.printOrder == null ? 999 : a.printOrder) - (b.printOrder == null ? 999 : b.printOrder));
       const pool = edition.concat(articles.filter((a) => edition.indexOf(a) < 0));
       const used = new Set();
-      const take = (list, n) => { const out = list.filter((a) => !used.has(a)).slice(0, n); out.forEach((a) => used.add(a)); return out; };
       const ratio = (a) => { const list = coverImages(a); return list.length > 1 || (list.length && list[0].w && list[0].h) ? coverRatio(list) : 0; };
       const lead = pick([home.lead])[0] || pool.find((a) => a.featured && a.cover) || pool.find((a) => ratio(a) >= 1.4) || pool.find((a) => a.cover) || pool[0];
-      if (lead) used.add(lead);
-      const rail = take(pick(home.secondary).concat(pool), 4);
-      const latest = take(pool, 4);
+      // The stories beside the lead and under Latest mix the sections: always one from Arts (an older one when the newest
+      // edition has none), never a second one from Sports, and otherwise the sections shown least so far, in print order.
+      // Stories the editors chose on the Homepage tab stay as chosen.
+      const inSection = (slug) => (a) => a.section === slug || (a.secondarySections || []).indexOf(slug) >= 0;
+      const top = [];
+      const put = (a) => { used.add(a); top.push(a); return a; };
+      if (lead) put(lead);
+      const next = () => {
+        const free = pool.filter((a) => !used.has(a));
+        const calm = top.some(inSection('sports')) ? free.filter((a) => !inSection('sports')(a)) : free;
+        const list = calm.length ? calm : free;
+        if (!list.length) return null;
+        const group = (a) => (edition.indexOf(a) >= 0 ? 'edition' : dayOf(a.publishedAt));
+        const times = (a) => top.filter((b) => b.section === a.section).length;
+        return list.filter((a) => group(a) === group(list[0])).reduce((best, a) => (times(a) < times(best) ? a : best));
+      };
+      const mix = (chosen, n) => {
+        const fixed = chosen.filter((a) => !used.has(a)).slice(0, n).map(put);
+        const auto = [];
+        const arts = top.some(inSection('arts')) ? null : pool.find((a) => !used.has(a) && inSection('arts')(a));
+        if (arts && fixed.length < n) auto.push(put(arts));
+        for (let a = next(); a && fixed.length + auto.length < n; a = next()) auto.push(put(a));
+        return fixed.concat(auto.sort((a, b) => pool.indexOf(a) - pool.indexOf(b)));
+      };
+      const rail = mix(pick(home.secondary), 4);
+      const latest = mix([], 4);
       const picks = pick(home.editorsPicks).filter((a) => !used.has(a)).slice(0, 4);
       picks.forEach((a) => used.add(a));
       const bands = SECTIONS.map((s) => {

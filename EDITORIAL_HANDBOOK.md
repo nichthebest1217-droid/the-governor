@@ -74,7 +74,8 @@ The Sheet's **Homepage** tab. Paste an article's web address (from **On the webs
 tab, which lists everything on the site) into the Value column:
 
 - **Lead story**: the big one. Empty = the newest article with a wide photo.
-- **Top story 2–5**: beside the lead. Empty = the newest ones.
+- **Top story 2–5**: beside the lead. Empty = the newest ones, mixed by section: always one from Arts (an older
+  one if the newest issue has none) and never a second one from Sports. The same holds for **Latest** below them.
 - **Editors' pick 1–4**: Empty = the block disappears.
 - **Print issue to promote**, and an optional **Banner text** and **Banner link** across the top of every page.
 
