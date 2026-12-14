@@ -447,6 +447,7 @@ test('a print issue dropped into the folder becomes a Doc and a row for each art
   assert.deepEqual([tab.get(2, 1), tab.get(2, 3), tab.get(2, 4), tab.get(2, 6)], ['Ready for Review', 'Issue I, 2026⁠–⁠27', '2026-27-issue-1', `https://drive.google.com/file/d/${PRINT}/view`]);
   assert.match(String(tab.get(2, 8)), /^Made from The Governor Issue 1\.pdf on .*: 14 articles\. .*MAD LIB/);
   assert.equal(cell(2, 'Title'), ROW.Title, 'rows already there are left alone');
+  assert.ok(w.fetched.filter((u: string) => u.includes('?alt=media')).length <= Math.ceil(ISSUE_PDF.length / 2097152), 'the PDF is read in a few large blocks: every request to Drive is slow');
   // Nothing is public yet.
   pub.refresh_();
   assert.deepEqual(Object.keys(live().articles), [ID_A]);

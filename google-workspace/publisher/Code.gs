@@ -968,20 +968,42 @@ function sharePrintFolder_(ss) {
   props.setProperty('PRINT_SHARED', JSON.stringify(shared));
 }
 
-/** A Drive file read in pieces as the PDF reader asks for them, so a large PDF never has to fit in memory. */
+/**
+ * A Drive file, read in blocks of 2 MB that are kept once read: each request to Drive takes most of a second, however
+ * small it is, and reading a PDF takes about a hundred small ones. A very large PDF never has to fit in memory whole.
+ */
 function driveBytes_(id, size) {
+  const BLOCK = 2097152;
+  let blocks = {};
+  const block = function (k) {
+    if (blocks[k]) return blocks[k];
+    const start = k * BLOCK;
+    const end = Math.min(size, start + BLOCK);
+    const res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media', {
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), Range: 'bytes=' + start + '-' + (end - 1) }, muteHttpExceptions: true,
+    });
+    const code = res.getResponseCode();
+    if (code !== 206 && code !== 200) throw retry_('Could not read the PDF (Google answered ' + code + ').', code === 429 || code >= 500);
+    const raw = res.getContent();
+    const from = code === 200 && raw.length > end - start ? start : 0;
+    const out = new Uint8Array(Math.max(0, Math.min(raw.length - from, end - start)));
+    for (let i = 0; i < out.length; i++) out[i] = raw[from + i] & 255;
+    if (Object.keys(blocks).length >= 16) blocks = {};
+    blocks[k] = out;
+    return out;
+  };
   return {
     size: size,
     read: function (start, end) {
-      const res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media', {
-        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), Range: 'bytes=' + start + '-' + (end - 1) }, muteHttpExceptions: true,
-      });
-      const code = res.getResponseCode();
-      if (code !== 206 && code !== 200) throw retry_('Could not read the PDF (Google answered ' + code + ').', code === 429 || code >= 500);
-      const raw = res.getContent();
-      const from = code === 200 && raw.length > end - start ? start : 0;
-      const out = new Uint8Array(Math.max(0, Math.min(raw.length - from, end - start)));
-      for (let i = 0; i < out.length; i++) out[i] = raw[from + i] & 255;
+      const stop = Math.min(end, size);
+      const out = new Uint8Array(Math.max(0, stop - start));
+      for (let at = start; at < stop;) {
+        const k = Math.floor(at / BLOCK);
+        const piece = block(k).subarray(at - k * BLOCK, stop - k * BLOCK);
+        if (!piece.length) break;
+        out.set(piece, at - start);
+        at += piece.length;
+      }
       return out;
     },
   };
