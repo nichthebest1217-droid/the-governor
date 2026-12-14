@@ -127,6 +127,10 @@
     const byline = (list, attrs) => list.map((au, i) => (i > 0 ? (i === list.length - 1 ? ' and ' : ', ') : '') + link('/authors/' + au.slug + '/', esc(authorLabel(au)), attrs)).join('');
     const pick = (refs) => (refs || []).map((r) => byId.get(String(r || '').split('/').pop())).filter(Boolean);
     const sectionArticles = (slug) => articles.filter((a) => a.section === slug || (a.secondarySections || []).indexOf(slug) >= 0);
+    // In December the pages wear their Christmas decorations (christmas.js); the rest of the year there is no season.
+    const season = options && options.season ? options.season({ articles: articles, byId: byId, url: url, link: link, esc: esc, coverImages: coverImages, coverMedia: coverMedia, summary: summary, formatDate: formatDate, authorsOf: authorsOf, byline: byline }) : null;
+    let festive = false; // the page being drawn wears them
+    let dressable = false; // it may (not a story about a loss)
 
     function storyCard(a, o) {
       o = Object.assign({ size: 'medium', layout: 'stack', image: true, dek: true, kicker: true, date: true, heading: 'h3', eager: false, mediaSide: 'right', dekLength: 170, sizes: '(min-width: 1024px) 30vw, (min-width: 768px) 50vw, 100vw' }, o);
@@ -168,7 +172,7 @@
       } else {
         body = '<div class="row-' + Math.min(4, Math.max(2, rest.length)) + '">' + rest.map((a) => storyCard(a, { size: 'small', image: false, kicker: a.kind === 'editorial', heading: 'h3', dekLength: 200 })).join('') + '</div>';
       }
-      return '<section class="wrap band" aria-labelledby="band-' + slug + '"><div class="band-head"><h2 id="band-' + slug + '">' + link('/' + slug + '/', esc(label)) + '</h2>'
+      return '<section class="wrap band" aria-labelledby="band-' + slug + '"><div class="band-head"><h2 id="band-' + slug + '">' + (festive ? season.ornament(slug) : '') + link('/' + slug + '/', esc(label)) + '</h2>'
         + link('/' + slug + '/', 'View all', ' class="more-link" aria-label="View all ' + esc(label) + '"') + '</div>' + body + '</section>';
     }
 
@@ -198,14 +202,14 @@
       const nameplate = picture(full);
       const wordmark = picture(word);
       return '<header class="site-header"><div class="wrap">'
-        + '<div class="utility"><span class="left" data-today></span><span class="motto">' + esc(SITE.motto) + '</span><span class="right">'
+        + '<div class="utility"><span class="left"><span data-today></span>' + (festive ? ' · <b>' + esc(season.countdown) + '</b>' : '') + '</span><span class="motto">' + esc(SITE.motto) + '</span><span class="right">'
         + (issue ? link('/issues/' + issue.id + '/', 'Latest print edition: ' + esc(issue.title)) : '') + '</span></div>'
         + '<div class="header-main">'
         + '<details class="nav-toggle"><summary aria-label="Menu">' + icon('menu') + icon('close') + '</summary>'
         + '<nav class="drawer" aria-label="Sections (mobile)"><ul>' + sectionLinks + more
         + '<li>' + link('/issues/', 'Print Issues') + '</li><li>' + link('/search/', 'Search') + '</li></ul></nav></details>'
         + link('/search/', icon('search'), ' class="mobile-search" aria-label="Search"')
-        + '<div class="nameplate' + (special ? ' special' : '') + '">' + link('/',
+        + '<div class="nameplate' + (special && !festive ? ' special' : '') + '">' + link('/', festive ? season.nameplate(SITE.name) :
           (nameplate ? '<img class="np np-full" src="' + esc(nameplate.large) + '" width="' + (full.w || 3794) + '" height="' + (full.h || 357) + '" alt="' + esc(SITE.name) + '" decoding="async">' : '<span class="np np-full">' + esc(SITE.name) + '</span>')
           + (wordmark ? '<img class="np np-word" src="' + esc(wordmark.large) + '" width="' + (word.w || 2539) + '" height="' + (word.h || 322) + '" alt="' + esc(SITE.name) + '" decoding="async">' : ''),
           ' aria-label="' + esc(SITE.name) + ', home"')
@@ -213,14 +217,14 @@
         + '</div>'
         + '<nav class="site-nav" aria-label="Sections"><ul>' + sectionLinks + '<li class="divider" aria-hidden="true"></li>' + more
         + '<li>' + link('/search/', icon('search') + 'Search', ' class="search-link"' + current('/search/')) + '</li></ul></nav>'
-        + '</div></header>';
+        + '</div>' + (festive ? season.lights() : '') + '</header>';
     }
 
     function footer() {
       const seal = picture(brand.seal);
       const wordmark = picture(brand.wordmark);
       const list = (items) => '<ul>' + items.join('') + '</ul>';
-      return '<footer class="site-footer"><div class="wrap"><div class="cols"><div>'
+      return '<footer class="site-footer">' + (festive ? season.trees() : '') + '<div class="wrap"><div class="cols"><div>'
         + link('/', (seal ? '<img class="seal" src="' + esc(driveImage(brand.seal.id, 256)) + '" width="512" height="512" alt="" loading="lazy" decoding="async">' : '')
           + (wordmark ? '<img class="word" src="' + esc(wordmark.src) + '" width="2539" height="322" alt="' + esc(SITE.name) + '" loading="lazy" decoding="async">' : esc(SITE.name)), ' class="name"')
         + '<p class="blurb">' + esc(SITE.description) + ' Written, edited and produced by students in ' + esc(SITE.location) + '.</p>'
@@ -230,7 +234,7 @@
         + '<nav aria-label="Footer newspaper"><h2>The paper</h2>' + list([['/about/', 'About'], ['/masthead/', 'Masthead'], ['/join/', 'Join the staff'], ['/contact/', 'Contact &amp; tips'], ['/corrections/', 'Corrections'], ['/privacy/', 'Privacy']].map((x) => '<li>' + link(x[0], x[1]) + '</li>')
           .concat(SITE.social.map((x) => '<li>' + external(x.href, esc(x.label)) + '</li>'))) + '</nav>'
         + '</div><div class="fine"><span>© ' + new Date().getFullYear() + ' ' + esc(SITE.name) + '. Articles and photographs belong to their student authors and photographers.</span>'
-        + '<span>Views expressed in Opinion are the writers’ own.</span></div></div></footer>';
+        + '<span>Views expressed in Opinion are the writers’ own.</span>' + (dressable ? '<span>' + season.toggle(festive) + '</span>' : '') + '</div></div></footer>';
     }
 
     function frame(path, main) {
@@ -298,13 +302,14 @@
       out += '<div class="wrap">'
         + '<p class="issue-strip"><strong>' + esc(editionIssue ? editionIssue.title : 'Latest') + '</strong><span>' + esc(editionIssue && editionIssue.dateLabel ? editionIssue.dateLabel : formatDate(first.publishedAt)) + '</span>'
         + (editionIssue ? link('/issues/' + editionIssue.id + '/', 'Read the print edition') : '') + '</p>'
-        + '<section class="package" aria-label="Top stories"><article class="hero">'
+        + '<section class="package" aria-label="Top stories"><article class="hero' + (festive && leadPics.length && !season.quiet(lead) ? ' xm-cap' : '') + '">'
         + (leadPics.length ? '<a class="hero-photo zoom" href="' + esc(url(lead.path)) + '" data-route="' + esc(lead.path) + '" target="_top" tabindex="-1" aria-hidden="true">' + coverMedia(leadPics, '(min-width: 1024px) 720px, 100vw', 'alt="" fetchpriority="high" decoding="async"') + '</a>' : '')
         + storyCard(lead, { size: 'lead', image: false, heading: 'h2', dekLength: 300 })
         + '</article><div class="rail">' + rail.map((a) => storyCard(a, { size: 'medium', layout: 'row', heading: 'h2', dekLength: 200, sizes: '(min-width: 700px) 160px, 110px' })).join('') + '</div></section>'
         + (latest.length ? '<section class="band" aria-labelledby="latest-head"><div class="band-head"><h2 id="latest-head">Latest</h2>' + link('/archives/', 'All articles', ' class="more-link"') + '</div>'
           + '<div class="row-4">' + latest.map((a) => storyCard(a, { size: 'small', image: false, dekLength: 190 })).join('') + '</div></section>' : '')
         + '</div>';
+      if (festive) out += season.calendar();
       if (picks.length) {
         out += '<section class="picks" aria-labelledby="picks-head"><div class="wrap"><div class="band-head"><h2 id="picks-head">Editors’ Picks</h2></div>'
           + '<div class="row-4 uniform">' + picks.map((a) => storyCard(a, { size: 'small', dekLength: 150, sizes: '(min-width: 1024px) 290px, 50vw' })).join('') + '</div></div></section>';
@@ -611,11 +616,13 @@
       return { kind: 'not-found', path: path };
     }
 
-    /** The whole page for a path. extra.bodies: article texts loaded so far; extra.results: search results. */
+    /** The whole page for a path. extra.bodies: article texts loaded so far; extra.results: search results; extra.decorations: false when the reader took them down. */
     function render(rawPath, extra) {
       extra = extra || {};
       const r = resolve(rawPath);
       if (r.redirect) return render(r.redirect, extra);
+      dressable = !!season && !season.quiet(r.article);
+      festive = dressable && extra.decorations !== false;
       let page = null;
       switch (r.kind) {
         case 'home': page = { title: '', main: homePage() }; break;
@@ -637,10 +644,10 @@
         default: page = null;
       }
       if (!page) { page = notFoundPage(); r.kind = 'not-found'; }
-      return { kind: r.kind, path: r.path, title: page.title ? page.title + ' | ' + SITE.name : SITE.name + ' | ' + SITE.description.replace(/\.$/, ''), html: frame(r.path, page.main), article: r.article || null, q: r.q || '' };
+      return { kind: r.kind, path: r.path, title: page.title ? page.title + ' | ' + SITE.name : SITE.name + ' | ' + SITE.description.replace(/\.$/, ''), html: frame(r.path, page.main), article: r.article || null, q: r.q || '', festive: festive };
     }
 
-    return { render: render, resolve: resolve, url: url };
+    return { render: render, resolve: resolve, url: url, season: season };
   }
 
   // ---- in the browser --------------------------------------------------------------------
@@ -648,18 +655,20 @@
   function start(boot) {
     const doc = global.document;
     const run = global.google && global.google.script;
-    const app = createApp(boot.data, { appUrl: boot.appUrl });
+    const xmas = global.GovernorChristmas && global.GovernorChristmas.active(new Date()) ? global.GovernorChristmas : null;
+    const app = createApp(boot.data, { appUrl: boot.appUrl, season: xmas ? (helpers) => xmas.create(helpers, new Date()) : null });
     const bodies = Object.assign({}, boot.bodies || {});
     const results = {};
     const root = doc.getElementById('app');
     let currentPath = null;
 
     function draw(path) {
-      const out = app.render(path, { bodies: bodies, results: results });
+      const out = app.render(path, { bodies: bodies, results: results, decorations: !xmas || xmas.on() });
       currentPath = path;
       root.innerHTML = out.html;
       doc.title = out.title;
       hydrate(out);
+      if (xmas) xmas.wake(doc, app.season, out, () => draw(currentPath));
       return out;
     }
 

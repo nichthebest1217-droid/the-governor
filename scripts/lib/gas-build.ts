@@ -29,9 +29,14 @@ const extra = `
 .issue-front p { margin-top: 1rem; display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
 `;
 // Google Fonts names the families without "Variable".
-const css = (tokens + global + extra).replace(/'Newsreader Variable'/g, "'Newsreader'").replace(/'Inter Variable'/g, "'Inter'");
+const christmasCss = readFileSync(p('src/styles/christmas.css'), 'utf8');
+const css = (tokens + global + extra + christmasCss).replace(/'Newsreader Variable'/g, "'Newsreader'").replace(/'Inter Variable'/g, "'Inter'");
 const app = readFileSync(p('google-workspace/site/app.js'), 'utf8');
-if (/<\/script/i.test(app) || /<\/style/i.test(css)) throw new Error('the app or the stylesheet contains a closing tag');
+// The Christmas decorations (they show only between the dates in christmas.js) and their masthead, drawn into the page.
+const art = (file: string) => 'data:image/webp;base64,' + readFileSync(p('public/brand/christmas/' + file)).toString('base64');
+const christmas = readFileSync(p('google-workspace/site/christmas.js'), 'utf8')
+  + `\nGovernorChristmasArt = { nameplate: '${art('nameplate.webp')}', wordmark: '${art('wordmark.webp')}' };`;
+if (/<\/script/i.test(app + christmas) || /<\/style/i.test(css)) throw new Error('the app or the stylesheet contains a closing tag');
 const page = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -46,6 +51,9 @@ ${css}
 </head>
 <body>
 <div id="app"></div>
+<script>
+${christmas}
+</script>
 <script>
 ${app}
 </script>

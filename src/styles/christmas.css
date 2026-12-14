@@ -1,0 +1,164 @@
+
+/* ================= The Governor at Christmas =================
+   Only while google-workspace/site/christmas.js says so (html.xmas). The colours are the ones Issue IV
+   was printed in: the paper's crimson, a pine green, brass. */
+html.xmas {
+  --pine: #1f5a43; --pine-deep: #14231c; --brass: #d9a441; --berry: #b3202f; --frost: #dce7ee;
+  background: var(--paper);
+}
+html.xmas body { background: transparent; border-top: 0; }
+html.xmas body::before { content: ''; display: block; height: 8px; background: repeating-linear-gradient(-45deg, var(--berry) 0 11px, #fff 11px 22px); border-bottom: 1px solid #e4d3d0; }
+.xm-snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.xm-snow[hidden] { display: none; }
+
+/* masthead and sections: the red and green rules of the print edition */
+html.xmas .nameplate { padding-top: 0; }
+html.xmas .site-nav { border-top: 2px solid var(--berry); box-shadow: inset 0 2px 0 var(--paper), inset 0 4px 0 var(--pine); padding-top: 3px; border-bottom-color: #26382f; }
+html.xmas .utility .left b { color: var(--pine); font-weight: 650; }
+.xm-toggle { font: inherit; background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 0.25em; cursor: pointer; }
+.xm-toggle:hover { color: var(--accent-ink); text-decoration-color: currentColor; }
+.site-footer .xm-toggle { color: #d9d3c8; text-decoration-color: #5b645f; }
+.site-footer .xm-toggle:hover { color: #fff; }
+
+/* the string of lights */
+.xm-lights { height: 46px; margin-top: -2px; overflow: hidden; position: relative; z-index: 2; }
+.xm-lights svg { display: block; width: 100%; height: 100%; }
+.xm-lights .glow { fill: currentColor; opacity: 0.13; }
+.xm-lights .glass { fill: currentColor; }
+.xm-lights .c0 { color: #cf2437; } .xm-lights .c1 { color: #e9aa35; } .xm-lights .c2 { color: #21815b; } .xm-lights .c3 { color: #e9aa35; }
+.xm-lights .bulb { animation: xm-twinkle 4.2s ease-in-out infinite; animation-delay: calc(-1 * var(--d)); }
+@keyframes xm-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.68; } }
+html.xmas .issue-strip { padding-top: 0.2rem; }
+
+/* snow along the top of the lead picture and of the print edition's front page */
+.xm-cap { position: relative; }
+.xm-cap::before, html.xmas .print-callout .page::before {
+  content: ''; position: absolute; z-index: 3; left: -5px; right: -5px; top: -11px; height: 30px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='30' viewBox='0 0 420 30' preserveAspectRatio='none'%3E%3Cpath d='M0 7C10 4 36 4 46 7C60 1 94 1 108 7C119 5 147 5 158 7C173 2 213 2 228 7C240 4.5 272 4.5 284 7C298 1 334 1 348 7C364 3 404 3 420 7V21.5C389 29 347 29 316 21.5C294 25 266 25 244 21.5C215 30 177 30 148 21.5C129 25 103 25 84 21.5C59 29 25 29 0 21.5Z' fill='%23b9ccd9'/%3E%3Cpath d='M0 6C10 2 36 2 46 6C60 -1 94 -1 108 6C119 3 147 3 158 6C173 0 213 0 228 6C240 2.5 272 2.5 284 6C298 -1 334 -1 348 6C364 1 404 1 420 6V20C389 27 347 27 316 20C294 23 266 23 244 20C215 28 177 28 148 20C129 23 103 23 84 20C59 27 25 27 0 20Z' fill='%23fff'/%3E%3C/svg%3E") 0 0 / 420px 30px repeat-x;
+}
+html.xmas .print-callout .page { position: relative; }
+html.xmas .print-callout .page::before { left: -4px; right: -4px; top: -9px; height: 20px; background-size: 280px 20px; }
+html.xmas .package { padding-top: 1.75rem; }
+
+/* section heads */
+html.xmas .band-head { border-top: 2px solid var(--berry); box-shadow: inset 0 2px 0 var(--paper), inset 0 4px 0 var(--pine); padding-top: 0.85rem; }
+html.xmas .picks .band-head { border-top: 0; box-shadow: none; padding-top: 0; }
+html.xmas .band-head { align-items: center; }
+html.xmas .band-head h2 { display: flex; align-items: center; gap: 0.5rem; }
+.xm-icon { width: 1.5rem; height: 1.5rem; flex: none; }
+html.xmas .more-link::after { color: var(--pine); }
+html.xmas .rail .story:nth-child(even) .kicker { color: var(--pine); }
+html.xmas .button { background: var(--pine); border-color: var(--pine); }
+html.xmas .button:hover { background: var(--berry); border-color: var(--berry); }
+html.xmas .button.ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
+html.xmas .button.ghost:hover { background: var(--pine); border-color: var(--pine); color: #fff; }
+
+/* a sprig of holly where an article ends */
+html.xmas .article-foot { position: relative; margin-top: clamp(3rem, 5vw, 4rem); padding-top: 1.8rem; }
+html.xmas .article-foot::before {
+  content: ''; position: absolute; top: 0; left: 50%; width: 76px; height: 40px; transform: translate(-50%, -50%);
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14'%3E%3Cpath d='M11.600 7C8.800 1.900 4.700 1.100 2.300 2.700c1.500.6 1.700 1.700 1.400 2.900 1.500-.1 2.300.6 2.500 1.800 1.900-1.100 3.800-1 5.400-.4z' fill='%231f5a43'/%3E%3Cpath d='M12.400 7c2.800-5.100 6.900-5.900 9.300-4.300-1.500.6-1.700 1.700-1.400 2.900-1.500-.1-2.300.6-2.500 1.800-1.900-1.100-3.800-1-5.400-.4z' fill='%232c7a5b'/%3E%3Ccircle cx='10.400' cy='8.800' r='1.800' fill='%23c5283a'/%3E%3Ccircle cx='13.700' cy='8.800' r='1.800' fill='%23b3202f'/%3E%3Ccircle cx='12' cy='11.200' r='1.800' fill='%239b1b30'/%3E%3C/svg%3E") center / 56px auto no-repeat;
+}
+
+/* the footer, with the woods behind campus on top of it */
+html.xmas .site-footer { position: relative; background: linear-gradient(var(--pine-deep), #0d1612); color: #b5beb8; }
+html.xmas .site-footer .fine { border-top-color: #2b3d34; color: #8b9890; }
+.xm-trees { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: clamp(64px, 8vw, 120px); pointer-events: none; overflow: hidden; }
+.xm-trees svg { display: block; width: 100%; height: 100%; }
+html.xmas main { padding-bottom: clamp(5rem, 9vw, 9rem); }
+html.xmas main:has(> .join) { padding-bottom: 0; }
+html.xmas .join-inner { padding-bottom: clamp(6.500rem, 11vw, 10.500rem); }
+.spark { animation: xm-twinkle 3s ease-in-out infinite; animation-delay: calc(-1 * var(--d)); }
+
+/* ---------- Twenty-four windows: the Advent calendar ---------- */
+.xm-calendar { position: relative; overflow: hidden; margin-bottom: 2rem; color: #eef3f1; background: linear-gradient(#0b1a2a 0%, #14303f 46%, #2a5060 74%, #6f95a3 100%); isolation: isolate; }
+.xm-sky { position: absolute; inset: 0; z-index: -2; }
+.xm-sky i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: 0.85; animation: xm-twinkle 5s ease-in-out infinite; animation-delay: calc(-1 * var(--d)); }
+.xm-moon { position: absolute; left: 41%; top: 2.2rem; width: 3.6rem; height: 3.6rem; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fffdf2 0 45%, #f0e8cb 100%); box-shadow: 0 0 2.5rem 0.6rem rgb(255 246 214 / 0.32); }
+.xm-ground { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 190px; z-index: -1; }
+.xm-flurry { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.xm-scene { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: end; padding-block: clamp(2.5rem, 5vw, 4rem) 3.6rem; }
+.xm-kicker { font: 600 0.6875rem/1.2 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: #f3c766; }
+.xm-side { align-self: center; min-width: 0; position: relative; z-index: 3; }
+.xm-side h2 { font-size: var(--step-5); line-height: 1; margin-top: 0.7rem; color: #fff; letter-spacing: -0.02em; }
+.xm-intro { margin-top: 0.8rem; max-width: 27rem; font-size: 1.0625rem; line-height: 1.5; color: #d4e0e2; }
+
+/* the story behind the window, on the paper's own stock */
+.xm-card { margin-top: 1.5rem; background: var(--paper); color: var(--ink); padding: 1.1rem 1.2rem 1.25rem; box-shadow: 0 22px 44px -18px rgb(0 0 0 / 0.65); transform: rotate(-0.7deg); transform-origin: 20% 0; }
+.xm-card.turn { animation: xm-turn 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes xm-turn { from { opacity: 0; transform: rotate(-3.500deg) translateY(14px); } }
+.xm-date { font: 600 0.6875rem/1.2 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.xm-photo { display: block; margin-top: 0.8rem; height: clamp(9rem, 15vw, 12rem); overflow: hidden; background: var(--paper-deep); }
+.xm-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.xm-card h3 { font-size: 1.5rem; margin-top: 0.8rem; line-height: 1.12; }
+.xm-card h3 a { text-decoration: none; }
+.xm-card h3 a:hover { color: var(--accent-ink); }
+.xm-dek { margin-top: 0.5rem; color: var(--ink-soft); line-height: 1.48; }
+.xm-card .meta { margin-top: 0.6rem; }
+.xm-read { display: inline-block; margin-top: 0.8rem; font: 600 0.8125rem var(--font-ui); color: var(--pine); text-underline-offset: 0.3em; }
+.xm-wait { margin: -1.1rem -1.2rem 1rem; padding: 0.65rem 1.2rem; background: #f2dfae; font: 550 0.8125rem/1.4 var(--font-ui); color: #43320d; }
+
+/* the house */
+.xm-house { position: relative; width: 100%; max-width: 43rem; margin-inline: auto; }
+.xm-roof { display: block; width: 106%; margin: 0 -3% -2.2%; position: relative; z-index: 2; overflow: visible; }
+.xm-smoke { opacity: 0.4; animation: xm-smoke 6s ease-in-out infinite; }
+@keyframes xm-smoke { 0%, 100% { transform: translate(0, 0); opacity: 0.4; } 50% { transform: translate(3px, -5px); opacity: 0.18; } }
+.xm-star { filter: drop-shadow(0 0 7px rgb(255 216 120 / 0.9)); }
+.xm-facade { position: relative; padding: 6.500% 4% 0; background: repeating-linear-gradient(rgb(60 88 104 / 0.2) 0 1px, transparent 1px 9px), linear-gradient(90deg, #a9bcc6, #d5e0e4 45%, #b4c5ce); box-shadow: inset 11px 0 0 #e6eef1, inset -11px 0 0 #e6eef1; }
+.xm-windows { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: clamp(0.8rem, 2.2vw, 1.4rem) 0; }
+.xm-window { appearance: none; position: relative; width: 100%; aspect-ratio: 1 / 1.08; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: #c3d2da; -webkit-tap-highlight-color: transparent; }
+.xm-window::before, .xm-window::after { content: ''; position: absolute; top: 0; bottom: 7%; width: 15%; background: repeating-linear-gradient(#1b4435 0 3px, #245743 3px 5px); border-radius: 1px; }
+.xm-window::before { left: 8%; } .xm-window::after { right: 8%; }
+.xm-glass { position: absolute; left: 25%; right: 25%; top: 0; bottom: 7%; background: linear-gradient(160deg, #1c3443, #10222e 60%, #1a3140); border: 2px solid #f4f8f9; box-shadow: 0 1px 0 #7f97a4; overflow: hidden; transition: background 0.3s; }
+.xm-glass i { position: absolute; background: #f4f8f9; opacity: 0.92; }
+.xm-glass i:nth-child(1) { left: calc(50% - 0.5px); top: 36%; bottom: 0; width: 1px; }
+.xm-glass i:nth-child(2) { top: 36%; left: 0; right: 0; height: 2px; }
+.xm-glass i:nth-child(3) { top: 57%; left: 0; right: 0; height: 1px; }
+.xm-glass i:nth-child(4) { top: 78%; left: 0; right: 0; height: 1px; }
+/* snow on the sill */
+.xm-candle { position: absolute; left: 20%; right: 20%; bottom: 1%; height: 11%; background: #fff; border-radius: 45% 55% 20% 20% / 90% 90% 20% 20%; box-shadow: 0 1.5px 0 #9db1bd; }
+.xm-num { position: absolute; left: 25%; right: 25%; top: 6%; text-align: center; font: 650 clamp(0.6875rem, 1.1vw, 0.9375rem)/1.5 var(--font-ui); font-variant-numeric: tabular-nums; z-index: 1; }
+.xm-window.lit { color: #4a2703; }
+.xm-window.lit .xm-glass { background: radial-gradient(circle at 50% 66%, #fff6cf 0 10%, #ffd877 38%, #f2a22f 100%); box-shadow: 0 1px 0 #7f97a4, 0 0 16px 3px rgb(255 196 92 / 0.55); }
+.xm-window.lit .xm-num { text-shadow: 0 0 5px #ffeab0, 0 0 2px #ffeab0; }
+/* a candle in every lit window, as New England does it */
+.xm-window.lit .xm-candle::before { content: ''; position: absolute; left: calc(50% - 2px); bottom: 88%; width: 4px; height: clamp(8px, 1.1vw, 13px); background: #fffdf5; box-shadow: 0 0 0 0.75px #a9742a; }
+.xm-window.lit .xm-candle::after { content: ''; position: absolute; left: calc(50% - 3.5px); bottom: calc(88% + clamp(8px, 1.1vw, 13px)); width: 7px; height: 12px; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; background: radial-gradient(circle at 50% 72%, #fff 0 18%, #ffc833 46%, #f0641a 100%); transform-origin: 50% 100%; animation: xm-flame 2.6s ease-in-out infinite; animation-delay: calc(-1 * var(--d)); }
+@keyframes xm-flame { 0%, 100% { transform: scale(1) rotate(0); } 30% { transform: scale(0.9, 1.12) rotate(-3deg); } 65% { transform: scale(1.06, 0.92) rotate(3deg); } }
+/* a wreath goes up on the windows this reader has opened */
+.xm-wreath { display: none; position: absolute; left: 50%; top: 27%; width: 31%; aspect-ratio: 1; transform: translateX(-50%); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='11.600' r='7.400' fill='none' stroke='%23184a36' stroke-width='6'/%3E%3Ccircle cx='12' cy='11.600' r='7.400' fill='none' stroke='%232f8263' stroke-width='6' stroke-dasharray='2.600 2.900'/%3E%3Cg fill='%23d4293d'%3E%3Ccircle cx='6' cy='7.600' r='1.700'/%3E%3Ccircle cx='18' cy='7.900' r='1.700'/%3E%3Ccircle cx='12' cy='4.200' r='1.700'/%3E%3Cpath d='M12 18.500c-2.600-3-6.400-2-5.600.6.700 2.200 4 1.700 5.600-.6zm0 0c2.600-3 6.400-2 5.600.6-.7 2.200-4 1.700-5.600-.6z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; z-index: 2; }
+.xm-window.seen .xm-wreath { display: block; }
+.xm-window.lit:hover .xm-glass, .xm-window.open .xm-glass { border-color: #fff; box-shadow: 0 0 0 2px var(--berry), 0 0 26px 8px rgb(255 206 110 / 0.8); }
+.xm-window.today .xm-glass { animation: xm-today 2.8s ease-in-out infinite; }
+@keyframes xm-today { 50% { box-shadow: 0 0 0 2px var(--berry), 0 0 34px 12px rgb(255 214 128 / 0.95); } }
+.xm-window:focus-visible, .xm-door:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.xm-window[aria-disabled='true'], .xm-door[aria-disabled='true'] { cursor: default; }
+.wait { animation: xm-wait 0.4s; }
+@keyframes xm-wait { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.xm-porch { display: flex; align-items: flex-end; justify-content: center; gap: 2.5%; margin-top: 4.500%; }
+.xm-door { appearance: none; border: 0; background: none; padding: 0; width: 17%; min-width: 4.6rem; cursor: pointer; position: relative; z-index: 1; }
+.xm-door svg { display: block; width: 100%; }
+.xm-fan { fill: #17303d; } .xm-door.lit .xm-fan { fill: #ffd77e; }
+.xm-door.open { filter: drop-shadow(0 0 16px rgb(255 206 110 / 0.8)); }
+.xm-lantern { width: clamp(9px, 1.3vw, 13px); aspect-ratio: 1 / 1.7; margin-bottom: 9%; border: 2px solid #22303a; border-radius: 3px 3px 2px 2px; background: #ffd98a; box-shadow: 0 0 18px 6px rgb(255 205 110 / 0.6); }
+.xm-bush { flex: 0 1 24%; height: clamp(1.8rem, 4vw, 2.9rem); border-radius: 48% 52% 8% 8% / 80% 80% 8% 8%; background: radial-gradient(circle at 18% 60%, #ffd45e 0 2px, transparent 2.500px), radial-gradient(circle at 36% 42%, #e2485a 0 2px, transparent 2.500px), radial-gradient(circle at 54% 66%, #ffd45e 0 2px, transparent 2.500px), radial-gradient(circle at 70% 44%, #8fe0b5 0 2px, transparent 2.500px), radial-gradient(circle at 86% 68%, #ffd45e 0 2px, transparent 2.500px), linear-gradient(#fff 0 24%, #24523f 26%); }
+
+@media (max-width: 1023px) {
+  .xm-scene { grid-template-columns: 1fr; gap: 2.5rem; }
+  .xm-side { max-width: 36rem; margin-inline: auto; width: 100%; }
+  .xm-moon { left: auto; right: 2rem; }
+}
+@media (max-width: 767px) { html.xmas .site-header { border-bottom: 0; } .xm-lights { border-top: 2px solid var(--berry); box-shadow: inset 0 2px 0 var(--paper), inset 0 4px 0 var(--pine); height: 48px; padding-top: 4px; margin-top: 0; } }
+@media (max-width: 599px) {
+  .xm-windows { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.9rem 0; }
+  .xm-facade { padding-inline: 5%; }
+  .xm-scene { padding-bottom: 2.6rem; }
+  .xm-ground { height: 130px; }
+  .xm-cap::before { height: 22px; top: -8px; background-size: 310px 22px; }
+  .xm-moon { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .xm-snow, .xm-flurry { display: none; } }
+@media print {
+  .xm-snow, .xm-lights, .xm-calendar, .xm-trees, .xm-toggle, .xm-cap::before { display: none !important; }
+  html.xmas body::before { display: none; }
+}
