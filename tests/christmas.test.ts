@@ -1,5 +1,5 @@
-// The Christmas decorations (google-workspace/site/christmas.js): when they go up and come down, which
-// pages stay plain, and the Advent calendar. The rest of the year the site must be exactly its usual self.
+// The Christmas decorations (google-workspace/site/christmas.js): when they go up and come down, and which
+// pages stay plain. The rest of the year the site must be exactly its usual self.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -25,14 +25,13 @@ test('outside the season every page is exactly what it was without this file', {
   assert.ok(!/xm-|data-decorations/.test(after.render('/', {}).html));
 });
 
-test('in season: masthead, lights, calendar and trees; a reader can take them all down', { skip }, () => {
+test('in season: masthead, lights and the scene on the footer; a reader can take them all down', { skip }, () => {
   const app = on('2026-12-14'), home = app.render('/', {});
   assert.ok(home.festive);
-  assert.ok(home.html.indexOf('xm-calendar') > home.html.indexOf('id="band-school-culture"') && home.html.indexOf('xm-calendar') < home.html.indexOf('class="join"'), 'the calendar is at the bottom of the front page');
-  for (const part of ['class="xm-lights"', 'class="wrap band xm-calendar"', 'class="xm-trees"', '11 days to Christmas', 'width="2480" height="280"']) assert.ok(home.html.includes(part), part);
+  for (const part of ['class="xm-lights"', 'class="xm-scene"', '11 days to Christmas', 'width="2480" height="280"']) assert.ok(home.html.includes(part), part);
   const off = app.render('/', { decorations: false });
   assert.equal(off.festive, false);
-  assert.ok(!/xm-(lights|calendar|trees|cap)/.test(off.html) && off.html.includes('Put up the Christmas decorations') && off.html.includes('/d/usual='));
+  assert.ok(!/xm-(lights|scene|cap)/.test(off.html) && off.html.includes('Put up the Christmas decorations') && off.html.includes('/d/usual='));
 });
 
 test('no drawing is cut off on a wide screen', () => {
@@ -41,11 +40,9 @@ test('no drawing is cut off on a wide screen', () => {
   const svg = /<svg width="(\d+)" height="(\d+)" viewBox="0 0 (\d+) (\d+)"/.exec(season.lights())!.slice(1).map(Number);
   assert.deepEqual(svg.slice(0, 2), svg.slice(2), 'drawn at its own size, never stretched');
   assert.ok(svg[0] >= 5120, 'long enough for the widest screens');
-  const css = readFileSync(p('src/styles/christmas.css'), 'utf8');
-  for (const [name, w, h] of [['xm-trees', 1600, 120]] as const) {
-    const vw = Number(new RegExp('\\.' + name + ' \\{[^}]*height: max\\(\\d+px, ([\\d.]+)vw\\)').exec(css)![1]);
-    assert.ok(vw >= h / w * 100 - 1e-9, name + ' grows as fast as the window');
-  }
+  const footer = /<svg width="(\d+)" height="(\d+)" viewBox="0 0 (\d+) (\d+)"/.exec(season.scene())!.slice(1).map(Number);
+  assert.deepEqual(footer.slice(0, 2), footer.slice(2));
+  assert.ok(footer[0] >= 5120);
 });
 
 test('a story about a loss is never decorated', { skip }, () => {
@@ -56,18 +53,3 @@ test('a story about a loss is never decorated', { skip }, () => {
   for (const title of ['The Winter Concert', 'Girls and Boys Hockey Preview', 'Remember the Titans Night']) assert.ok(!X.quiet({ id: 'x', title }), title);
 });
 
-test('the calendar: one window a day, each a real story; later ones stay dark and keep their secret', { skip }, () => {
-  assert.equal(X.CALENDAR.length, 25);
-  assert.equal(new Set(X.CALENDAR).size, 25, 'no story twice');
-  assert.ok(!X.CALENDAR.some((id: string) => X.quiet({ id, title: id.slice(11).replace(/-/g, ' ') })), 'none about a loss');
-  const html = on('2026-12-14').render('/', {}).html;
-  assert.equal(count(html, /class="xm-day/g), 25);
-  assert.equal(count(html, /class="xm-day open"/g), 14);
-  assert.match(html, /aria-disabled="true" aria-label="December 15, not open yet"/);
-  assert.match(html, /aria-label="December 14: The True Crime Elective"/);
-  assert.match(html, /class="xm-day xm-door" data-day="25" aria-disabled="true" aria-label="Christmas Day, not open yet"/);
-  assert.match(html, /<p class="kicker">December 14<\/p><article class="story size-large/, 'the same story card as the sections');
-  const christmas = on('2026-12-25').render('/', {}).html;
-  assert.equal(count(christmas, /class="xm-day( xm-door)? open"/g), 25);
-  assert.match(christmas, /<p class="kicker">Christmas Day<\/p>/);
-});

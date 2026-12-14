@@ -2,7 +2,7 @@
  * The Governor at Christmas: the decorations the website wears in December.
  *
  * They come down by themselves after the last day below, so nothing has to be undone. To bring them
- * back another year, change SEASON and CALENDAR, and run node scripts/build-gas.ts. app.js asks this
+ * back another year, change SEASON and run node scripts/build-gas.ts. app.js asks this
  * file for each decoration (create) and wakes the moving ones after a page is drawn (wake). Without
  * this file, or outside the dates, the website is its usual self.
  *
@@ -14,35 +14,6 @@
 
   const SEASON = { first: '2026-12-01', last: '2027-01-01', year: 2026 };
 
-  /** The story behind each window, December 1 to 24, and behind the front door on the 25th. All from the paper's archive. */
-  const CALENDAR = [
-    '2026-05-12-when-the-storm-hits-inside-govs-winter-operations',
-    '2026-05-12-inside-the-legacy-of-girls-jv-puck',
-    '2026-05-12-want-a-phd-dr-alex-love-cake-soup-first',
-    '2026-10-30-mr-delays-extraordinary-hockey-career',
-    '2026-05-12-a-century-of-governors-academy-dorms',
-    '2026-05-12-the-mystery-of-gluten-the-hidden-science-of-govs-pizza',
-    '2026-10-09-the-staff-art-show',
-    '2026-04-28-mice-on-campus-by-jason-li-26',
-    '2026-10-30-the-great-chapel-fiasco',
-    '2026-05-14-the-ace-of-byfield',
-    '2026-05-01-life-and-soule',
-    '2026-12-11-the-winter-concert',
-    '2026-11-17-mansion-house-is-it-haunted',
-    '2026-05-01-the-true-crime-elective',
-    '2026-11-17-the-lip-sync-scheduling-challenge',
-    '2026-05-12-mamma-mia-behind-the-curtains',
-    '2026-10-09-the-animal-kingdom',
-    '2026-05-08-1971-the-beginning-of-coeducation-at-govs',
-    '2026-05-12-the-golf-simulator-and-the-community',
-    '2026-05-01-a-brand-new-dining-hall',
-    '2026-05-08-conspiracy-theories-at-govs',
-    '2026-05-12-the-history-and-future-of-the-fieldhouse',
-    '2026-10-30-behind-the-scenes-of-shes-gonna-be-alright',
-    '2026-10-30-more-than-a-game',
-    '2026-12-11-the-holiday-season-at-govs',
-  ];
-
   /** Stories about a death or a loss keep the paper's usual look, whoever writes the next one. */
   const QUIET_IDS = ['2026-05-12-remembering-fafa', '2026-10-30-a-funeral', '2026-11-17-youth-loss-and-our-connections'];
   const QUIET_TITLE = /\b(remembering|in memoriam|in memory|in loving memory|obituary|funeral|loss|mourning|grief|grieving|tribute|vigil)\b/i;
@@ -51,13 +22,11 @@
   const pad = (n) => (n < 10 ? '0' : '') + n;
   const dayKey = (date) => date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
   const active = (now) => { const k = dayKey(now); return k >= SEASON.first && k <= SEASON.last; };
-  /** How many December days have begun: 0 before the 1st, 25 from Christmas Day on. */
-  const daysLit = (now) => { const k = dayKey(now); return k < SEASON.year + '-12-01' ? 0 : k > SEASON.year + '-12-25' ? 25 : now.getDate(); };
   function countdown(now) {
     const k = dayKey(now);
     if (k > SEASON.year + '-12-31') return 'Happy New Year';
     if (k > SEASON.year + '-12-25') return 'Happy holidays';
-    const left = 25 - daysLit(now);
+    const left = k < SEASON.year + '-12-01' ? 25 : 25 - now.getDate();
     return left === 0 ? 'Merry Christmas' : left === 1 ? 'Christmas is tomorrow' : left + ' days to Christmas';
   }
 
@@ -85,74 +54,60 @@
     return '<div class="xm-lights" aria-hidden="true"><svg width="' + swags * span + '" height="50" viewBox="0 0 ' + swags * span + ' 50" focusable="false"><path d="' + wire + '" fill="none" stroke="#26382f" stroke-width="1.5"/>' + bulbs + '</svg></div>';
   }
 
-  /** A pine from its tip down: boughs that widen and droop a little. */
-  function pine(x, base, height, fill, snowy) {
-    const tiers = 5, w = height * 0.3;
-    let d = 'M' + f1(x) + ' ' + f1(base - height), back = '', snow = '';
-    range(tiers).forEach((i) => {
-      const y0 = base - height + height * 0.92 * (i + 1) / tiers, half = w * Math.pow((i + 1) / tiers, 0.85), next = half * 0.52;
-      d += 'Q' + f1(x + half * 0.35) + ' ' + f1(y0 - height * 0.07) + ' ' + f1(x + half) + ' ' + f1(y0) + 'L' + f1(x + (i < tiers - 1 ? next : half * 0.12)) + ' ' + f1(y0 - (i < tiers - 1 ? height * 0.025 : 0));
-      back = 'L' + f1(x - (i < tiers - 1 ? next : half * 0.12)) + ' ' + f1(y0 - (i < tiers - 1 ? height * 0.025 : 0)) + 'L' + f1(x - half) + ' ' + f1(y0) + 'Q' + f1(x - half * 0.35) + ' ' + f1(y0 - height * 0.07) + ' ' + (i === 0 ? f1(x) + ' ' + f1(base - height) : f1(x - w * Math.pow(i / tiers, 0.85) * 0.52) + ' ' + f1(base - height + height * 0.92 * i / tiers - height * 0.025)) + back;
-      if (snowy) snow += 'M' + f1(x - half * 0.94) + ' ' + f1(y0 - 0.5) + 'Q' + f1(x - half * 0.35) + ' ' + f1(y0 - height * 0.085) + ' ' + f1(x - half * 0.05) + ' ' + f1(y0 - height * 0.125) + 'Q' + f1(x - half * 0.3) + ' ' + f1(y0 - height * 0.03) + ' ' + f1(x - half * 0.94) + ' ' + f1(y0 - 0.5) + 'Z';
+  /** A pine 100 units tall standing on 0,0: boughs that widen and droop a little. */
+  function pine(w) {
+    const tiers = 5, at = (i) => w * Math.pow(i / tiers, 0.85), y = (i) => -100 + 92 * i / tiers;
+    let right = 'M0 -100', left = '';
+    range(tiers).forEach((n) => {
+      const i = n + 1, last = i === tiers, half = at(i), next = last ? half * 0.12 : half * 0.52, up = last ? 0 : 2.5;
+      right += 'Q' + f1(half * 0.35) + ' ' + f1(y(i) - 7) + ' ' + f1(half) + ' ' + f1(y(i)) + 'L' + f1(next) + ' ' + f1(y(i) - up);
+      left = 'L' + f1(-next) + ' ' + f1(y(i) - up) + 'L' + f1(-half) + ' ' + f1(y(i)) + 'Q' + f1(-half * 0.35) + ' ' + f1(y(i) - 7) + ' ' + (n === 0 ? '0 -100' : f1(-at(n) * 0.52) + ' ' + f1(y(n) - 2.5)) + left;
     });
-    return '<path d="' + d + 'V' + f1(base) + 'H' + f1(x - w * 0.12) + 'V' + f1(base - height * 0.08) + back + 'Z" fill="' + fill + '"/>' + (snow ? '<path d="' + snow + '" fill="#eef4f7" opacity="0.85"/>' : '');
-  }
-  function litPine(x, base, height, fill) {
-    const colours = ['#f7c65a', '#e2485a', '#f7c65a', '#7fd0a6', '#fff1c9'];
-    const dots = range(17).map((i) => { const t = 0.16 + 0.76 * ((i + 0.5) / 17), half = height * 0.3 * Math.pow(t, 0.85) * 0.74; return '<circle class="spark" style="--d:' + f1(chance(i + 40) * 3) + 's" cx="' + f1(x + half * Math.sin(i * 2.4)) + '" cy="' + f1(base - height + height * 0.92 * t) + '" r="' + f1(1.5 + height * 0.006) + '" fill="' + colours[i % 5] + '"/>'; }).join('');
-    const s = height * 0.06, y = base - height - s * 0.2;
-    const star = range(10).map((i) => { const r = i % 2 ? s * 0.42 : s, a = -Math.PI / 2 + i * Math.PI / 5; return f1(x + r * Math.cos(a)) + ',' + f1(y + r * Math.sin(a)); }).join(' ');
-    return pine(x, base, height, fill, true) + dots + '<polygon points="' + star + '" fill="#ffd977"/>';
+    return right + 'V0H' + f1(-w * 0.12) + left + 'Z';
   }
 
-  /** The tree line the footer grows out of. */
-  function trees() {
-    const fill = '#14231c';
-    let out = '';
-    range(46).forEach((i) => { out += pine(i * 36 - 10 + chance(i) * 22, 121, 34 + chance(i + 9) * 62, fill, false); });
-    out += '<path d="M0 121V111C180 105 340 112 520 108S860 104 1040 109 1420 113 1600 107V121Z" fill="' + fill + '"/>';
-    return '<div class="xm-trees" aria-hidden="true"><svg viewBox="0 0 1600 120" preserveAspectRatio="xMidYMax slice" focusable="false">' + out + litPine(1010, 121, 112, '#1b3529') + '</svg></div>';
+  /**
+   * The scene on top of the footer. In a clearing in the Byfield woods the paper's two lions trim the tree, between the
+   * Little Red School House (1763) and the Moseley Chapel (1964), with Governor Dummer built of snow in his three-cornered
+   * hat. Drawn at one size and wide enough for any screen: the middle shows, the woods run on to both sides.
+   */
+  function scene() {
+    const deep = '#14231c', green = '#1f5a43', red = '#9b1b30', brass = '#d9a441', ink = '#141312', mid = 2600, ground = 196;
+    const use = (n, x, y, size, fill) => '<use href="#xm-pine' + n + '" transform="translate(' + f1(x) + ' ' + f1(y) + ') scale(' + f1(size / 100 * 100) / 100 + ')" fill="' + fill + '"/>';
+    let woods = '', far = '';
+    range(150).forEach((i) => { const x = i * 35 + chance(i + 200) * 20; far += use(i % 3, x, ground + 2, 30 + chance(i + 300) * 34, '#c6d0c9'); });
+    range(146).forEach((i) => {
+      const x = i * 36 - 10 + chance(i) * 22, off = Math.abs(x - mid);
+      if (off > 395) woods += use(i % 3, x, ground + 8, (44 + chance(i + 9) * 66) * Math.min(1, 0.55 + (off - 395) / 420), deep);
+    });
+    // the tree: flat boughs, two strings of beads, ornaments
+    const tree = '<g transform="translate(' + mid + ' ' + (ground + 3) + ')"><g transform="scale(1.62)"><path d="' + pine(33) + '" fill="' + green + '"/></g>'
+      + '<path d="M-21 -104Q2 -92 19 -110M-33 -71Q2 -54 31 -76M-43 -38Q0 -18 43 -42" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
+      + [[-8, -122, red], [9, -101, brass], [-16, -84, brass], [12, -80, '#fff'], [-2, -71, red], [-26, -52, '#fff'], [22, -56, red], [2, -45, brass], [-36, -24, red], [-12, -24, brass], [14, -20, '#fff'], [35, -24, brass]].map((o, i) => '<circle' + (o[2] === brass ? ' class="spark" style="--d:' + f1(chance(i) * 3) + 's"' : '') + ' cx="' + o[0] + '" cy="' + o[1] + '" r="3.6" fill="' + o[2] + '"/>').join('')
+      + '<polygon points="0,-182 4.100,-170.600 16.200,-170.300 6.600,-162.900 10,-151.200 0,-158.100 -10,-151.200 -6.600,-162.900 -16.200,-170.300 -4.100,-170.600" fill="' + brass + '"/>'
+      + '<g><path d="M-50 -15h22v15h-22z" fill="' + red + '"/><path d="M-41 -15h4v15h-4z" fill="#fff"/><path d="M28 -11h26v11H28z" fill="#fff" stroke="' + ink + '" stroke-width="1"/><path d="M39 -11h4v11h-4z" fill="' + red + '"/></g></g>';
+    const art = (global.GovernorChristmasArt || {}).lion || '';
+    const lions = art ? '<image href="' + art + '" x="' + (mid - 188) + '" y="' + (ground - 97) + '" width="139" height="100"/><image href="' + art + '" width="139" height="100" transform="translate(' + (mid + 188) + ' ' + (ground - 97) + ') scale(-1 1)"/>' : '';
+    const school = '<g transform="translate(' + (mid - 330) + ' ' + (ground + 2) + ')"><path d="M44 -66V-84h11v18z" fill="' + red + '"/><path d="M42 -84q1 -5 8 -5t8 5z" fill="#fff" stroke="' + ink + '" stroke-width="1"/><path class="xm-puff" d="M50 -93c-5 -6 5 -8 0 -15" fill="none" stroke="#a9b3ac" stroke-width="2" stroke-linecap="round"/>'
+      + '<rect x="0" y="-42" width="99" height="42" fill="' + red + '"/><path d="M-8 -41L10 -69h79l18 28z" fill="#fff" stroke="' + ink + '" stroke-width="1.200" stroke-linejoin="round"/>'
+      + '<g fill="' + brass + '" stroke="#fff" stroke-width="2"><rect x="10" y="-32" width="13" height="16"/><rect x="28" y="-32" width="13" height="16"/><rect x="60" y="-32" width="13" height="16"/><rect x="78" y="-32" width="13" height="16"/></g><path d="M16.500 -32v16M34.500 -32v16M66.500 -32v16M84.500 -32v16" stroke="#fff" stroke-width="1"/><path d="M45 0v-31h10V0z" fill="#fff"/></g>';
+    const chapel = '<g transform="translate(' + (mid + 268) + ' ' + (ground + 2) + ')" stroke="' + ink + '" stroke-width="1.200" stroke-linejoin="round"><path d="M34 -98L39.500 -158 45 -98z" fill="#fff"/><path d="M29 -98h21v22H29zM25 -76h29v20H25z" fill="#fff"/><path d="M0 0v-40L39.500 -66 79 -40V0z" fill="#fff"/><path d="M-6 -38L39.500 -69 85 -38" fill="none" stroke-width="2.400"/>'
+      + '<g fill="' + brass + '"><path d="M36 -82v-7a3.500 3.500 0 0 1 7 0v7z"/><path d="M10 -10v-16a5 5 0 0 1 10 0v16zM59 -10v-16a5 5 0 0 1 10 0v16z"/></g><path d="M32 0v-22a7.500 7.500 0 0 1 15 0V0z" fill="' + red + '"/></g>';
+    const governor = '<g transform="translate(' + (mid + 222) + ' ' + (ground + 3) + ')" stroke="' + ink + '" stroke-width="1.200" stroke-linejoin="round" stroke-linecap="round"><path d="M-15 -24L-30 -36M15 -24L29 -37" fill="none" stroke-width="1.800"/><circle cy="-14" r="16" fill="#fff"/><circle cy="-36" r="11" fill="#fff"/>'
+      + '<path d="M-17 -45C-8 -53 -5 -56 0 -56S8 -53 17 -45C10 -42 5 -44 0 -44S-10 -42 -17 -45Z" fill="' + ink + '"/><path d="M-10 -29q10 6 20 0l1 4q-11 7 -22 0zM4 -25l3 12 5 -2 -3 -11z" fill="' + red + '" stroke="none"/><path d="M1 -35l9 2 -9 1z" fill="' + brass + '" stroke="none"/><g fill="' + ink + '" stroke="none"><circle cx="-4" cy="-38" r="1.400"/><circle cx="3" cy="-38" r="1.400"/><circle cy="-16" r="1.500"/><circle cy="-9" r="1.500"/></g></g>';
+    return '<div class="xm-scene" role="img" aria-label="Two lions in Santa hats trim a Christmas tree in the snow, between the Little Red School House and the chapel, beside a snowman in Governor Dummer’s hat"><svg width="5200" height="236" viewBox="0 0 5200 236" focusable="false"><defs>'
+      + [31, 27, 35].map((w, i) => '<path id="xm-pine' + i + '" d="' + pine(w) + '"/>').join('') + '</defs>' + far + woods + school + chapel + tree + lions + governor
+      + '<path d="M0 206Q400 190 900 202T1800 200 2300 196 2900 197 3500 203 4300 196 5200 204V236H0z" fill="#fff"/><path d="M0 222Q500 212 1100 220T2200 217 3100 221 4200 215 5200 221V237H0z" fill="' + deep + '"/></svg></div>';
   }
 
-  // ---- the Advent calendar -----------------------------------------------------------------
-  /** h: app.js's own helpers, so links, pictures and dates here are the same as everywhere else. */
+  // ---- what app.js asks for ----------------------------------------------------------------
   function create(h, now) {
-    const lit = daysLit(now);
-    const spare = h.articles.filter((a) => a.cover && !quiet(a) && CALENDAR.indexOf(a.id) < 0 && a.id.indexOf('2026-12-11') !== 0);
-    const stories = CALENDAR.map((id) => h.byId.get(id) || spare.shift() || null);
-    const first = Math.max(1, lit);
-
-    const name = (day) => (day === 25 ? 'Christmas Day' : day === 24 ? 'Christmas Eve' : 'December ' + day);
-    /** The story of a day: the same card the sections use, with its date where they name the section. */
-    const card = (day) => (stories[day - 1] ? '<p class="kicker">' + name(day) + '</p>'
-      + h.storyCard(stories[day - 1], { size: 'large', kicker: false, heading: 'h3', dekLength: 260, sizes: '(min-width: 768px) 520px, 100vw' }) : '');
-
-    /** A window, or the front door on the 25th: open once its day has come. */
-    function pane(day) {
-      const open = day <= lit, a = stories[day - 1];
-      return '<button type="button" class="xm-day' + (day === 25 ? ' xm-door' : '') + (open ? ' open' : '') + '" data-day="' + day + '"' + (open ? '' : ' aria-disabled="true"')
-        + ' aria-label="' + h.esc(name(day) + (open ? (a ? ': ' + a.title : '') : ', not open yet')) + '">' + day + '</button>';
-    }
-    // Ink on paper: a roof under snow and two chimneys. The walls, windows and door are the buttons below it.
-    const roof = '<svg class="xm-roof" viewBox="0 0 700 134" aria-hidden="true" focusable="false">'
-      + '<path class="xm-fill" d="M142 64V22h30v42zM528 64V22h30v42z"/><path class="xm-fill" d="M138 22c0-7 7-9 12-7 5-5 14-4 17 1 5-1 10 1 9 6zM524 22c0-7 7-9 12-7 5-5 14-4 17 1 5-1 10 1 9 6z"/>'
-      + '<path class="xm-fill" d="M2 133L92 56h516l90 77z"/><path class="xm-fill" d="M62 84C70 66 82 49 104 47c46-5 92 3 142 0 66-4 132 2 200 0 50-2 104-3 152 1 20 2 32 18 41 36-16 8-30-2-46 3-18 6-34-4-54 1-22 6-40-3-62 2s-42-5-64 0-40 6-62 0-42 4-62 0-40-5-62 1-40-4-58 0-34 4-50-3c-18-6-38 6-57-4z"/></svg>';
-
-    function calendar() {
-      if (!stories[0]) return '';
-      return '<section class="wrap band xm-calendar" aria-labelledby="xm-head"><div class="band-head"><h2 id="xm-head">Advent Calendar</h2><p class="meta">A story from the archive each day</p></div>'
-        + '<div class="feature-split"><div class="feature" data-card aria-live="polite">' + card(first) + '</div>'
-        + '<div class="list"><div class="xm-house">' + roof + '<div class="xm-walls">' + range(24).map((i) => pane(i + 1)).join('') + pane(25) + '</div></div>'
-        + '<p class="caption" data-caption>' + (lit >= 25 ? 'Every day is open.' : 'Choose a day to read its story. The next one opens tomorrow.') + '</p></div></div></section>';
-    }
-
     const toggle = (on) => '<button type="button" class="xm-toggle" data-decorations="' + (on ? 'off' : 'on') + '">' + (on ? 'Take down the decorations' : 'Put up the Christmas decorations') + '</button>';
-
+    const art = global.GovernorChristmasArt || {};
     return {
-      quiet: quiet, lights: lights, trees: trees, calendar: calendar, toggle: toggle,
-      card: card, litDays: lit, countdown: countdown(now),
-      /** The masthead: drawn into the page itself (christmas-art in Page.html), so it needs no other address. */
-      nameplate: (alt) => '<img class="np np-full" src="' + ((global.GovernorChristmasArt || {}).nameplate || '') + '" width="2480" height="280" alt="' + h.esc(alt) + '" decoding="async"><img class="np np-word" src="' + ((global.GovernorChristmasArt || {}).wordmark || '') + '" width="1200" height="164" alt="' + h.esc(alt) + '" decoding="async">',
+      quiet: quiet, lights: lights, scene: scene, toggle: toggle, countdown: countdown(now),
+      /** The masthead: drawn into the page itself (GovernorChristmasArt in Page.html), so it needs no other address. */
+      nameplate: (alt) => '<img class="np np-full" src="' + (art.nameplate || '') + '" width="2480" height="280" alt="' + h.esc(alt) + '" decoding="async"><img class="np np-word" src="' + (art.wordmark || '') + '" width="1200" height="164" alt="' + h.esc(alt) + '" decoding="async">',
     };
   }
 
@@ -215,8 +170,8 @@
 
   let stops = [];
   let sky = null;
-  /** After a page is drawn: dresses or undresses it, starts the snow and the calendar. redraw() draws the page again. */
-  function wake(doc, season, page, redraw) {
+  /** After a page is drawn: dresses or undresses it and starts the snow. redraw() draws the page again. */
+  function wake(doc, page, redraw) {
     stops.forEach((s) => s()); stops = [];
     doc.documentElement.classList.toggle('xmas', page.festive);
     doc.documentElement.classList.toggle('xmas-reading', page.festive && page.kind === 'article');
@@ -226,22 +181,7 @@
     if (!page.festive) return;
     const reading = page.kind === 'article';
     stops.push(snowfall(sky, { colour: '#7f9fb5', area: reading ? 42000 : 24000, most: reading ? 26 : 56, small: 3, big: 6.5, faint: 0.28, strong: 0.62 }));
-
-    const box = doc.querySelector('.xm-calendar [data-card]');
-    if (!box) return;
-    const days = Array.from(doc.querySelectorAll('[data-day]')), caption = doc.querySelector('[data-caption]'), usual = caption.textContent;
-    const mark = (day) => days.forEach((b) => b.setAttribute('aria-pressed', Number(b.getAttribute('data-day')) === day ? 'true' : 'false'));
-    mark(Math.max(1, season.litDays));
-    days.forEach((b) => b.addEventListener('click', () => {
-      const day = Number(b.getAttribute('data-day'));
-      if (b.getAttribute('aria-disabled') === 'true') { caption.textContent = day === 25 ? 'The front door opens on Christmas Day.' : 'That one opens on December ' + day + '.'; return; }
-      caption.textContent = usual;
-      box.innerHTML = season.card(day);
-      mark(day);
-      const at = box.getBoundingClientRect();
-      if (at.bottom < 80 || at.top > global.innerHeight - 120) box.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
-    }));
   }
 
-  global.GovernorChristmas = { SEASON: SEASON, CALENDAR: CALENDAR, active: active, daysLit: daysLit, countdown: countdown, quiet: quiet, create: create, wake: wake, on: on };
+  global.GovernorChristmas = { SEASON: SEASON, active: active, countdown: countdown, quiet: quiet, create: create, wake: wake, on: on };
 })(typeof window !== 'undefined' ? window : globalThis);

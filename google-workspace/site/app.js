@@ -128,7 +128,7 @@
     const pick = (refs) => (refs || []).map((r) => byId.get(String(r || '').split('/').pop())).filter(Boolean);
     const sectionArticles = (slug) => articles.filter((a) => a.section === slug || (a.secondarySections || []).indexOf(slug) >= 0);
     // In December the pages wear their Christmas decorations (christmas.js); the rest of the year there is no season.
-    const season = options && options.season ? options.season({ articles: articles, byId: byId, url: url, link: link, esc: esc, storyCard: storyCard }) : null;
+    const season = options && options.season ? options.season({ esc: esc }) : null;
     let festive = false; // the page being drawn wears them
     let dressable = false; // it may (not a story about a loss)
 
@@ -224,7 +224,7 @@
       const seal = picture(brand.seal);
       const wordmark = picture(brand.wordmark);
       const list = (items) => '<ul>' + items.join('') + '</ul>';
-      return '<footer class="site-footer">' + (festive ? season.trees() : '') + '<div class="wrap"><div class="cols"><div>'
+      return '<footer class="site-footer">' + (festive ? season.scene() : '') + '<div class="wrap"><div class="cols"><div>'
         + link('/', (seal ? '<img class="seal" src="' + esc(driveImage(brand.seal.id, 256)) + '" width="512" height="512" alt="" loading="lazy" decoding="async">' : '')
           + (wordmark ? '<img class="word" src="' + esc(wordmark.src) + '" width="2539" height="322" alt="' + esc(SITE.name) + '" loading="lazy" decoding="async">' : esc(SITE.name)), ' class="name"')
         + '<p class="blurb">' + esc(SITE.description) + ' Written, edited and produced by students in ' + esc(SITE.location) + '.</p>'
@@ -329,7 +329,6 @@
             }).join('') + '</div></div>' : '')
           + '</div></section>';
       }
-      if (festive) out += season.calendar();
       out += '<section class="join" aria-labelledby="join-head"><div class="wrap join-inner"><div><h2 id="join-head">Write for The Governor</h2>'
         + '<p>The paper is made by students, for the whole Academy. Pitch a story, send a tip, or write a letter to the editors.</p></div>'
         + '<div class="actions">' + link('/join/', 'Join the staff', ' class="button"') + link('/contact/', 'Submit a tip or letter', ' class="button ghost"') + '</div></div></section>';
@@ -647,7 +646,7 @@
       return { kind: r.kind, path: r.path, title: page.title ? page.title + ' | ' + SITE.name : SITE.name + ' | ' + SITE.description.replace(/\.$/, ''), html: frame(r.path, page.main), article: r.article || null, q: r.q || '', festive: festive };
     }
 
-    return { render: render, resolve: resolve, url: url, season: season };
+    return { render: render, resolve: resolve, url: url };
   }
 
   // ---- in the browser --------------------------------------------------------------------
@@ -668,7 +667,7 @@
       root.innerHTML = out.html;
       doc.title = out.title;
       hydrate(out);
-      if (xmas) xmas.wake(doc, app.season, out, () => draw(currentPath));
+      if (xmas) xmas.wake(doc, out, () => draw(currentPath));
       return out;
     }
 

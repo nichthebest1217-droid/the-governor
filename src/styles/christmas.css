@@ -52,45 +52,26 @@ html.xmas .article-foot::before {
   background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14'%3E%3Cpath d='M11.600 7C8.800 1.900 4.700 1.100 2.300 2.700c1.500.6 1.700 1.700 1.400 2.900 1.500-.1 2.300.6 2.500 1.800 1.900-1.100 3.800-1 5.400-.4z' fill='%231f5a43'/%3E%3Cpath d='M12.400 7c2.800-5.100 6.900-5.900 9.300-4.300-1.500.6-1.700 1.700-1.400 2.900-1.500-.1-2.300.6-2.500 1.800-1.900-1.100-3.800-1-5.400-.4z' fill='%232c7a5b'/%3E%3Ccircle cx='10.400' cy='8.800' r='1.800' fill='%23c5283a'/%3E%3Ccircle cx='13.700' cy='8.800' r='1.800' fill='%23b3202f'/%3E%3Ccircle cx='12' cy='11.200' r='1.800' fill='%239b1b30'/%3E%3C/svg%3E") center / 56px auto no-repeat;
 }
 
-/* the footer, with the woods behind campus on top of it */
-html.xmas .site-footer { position: relative; background: linear-gradient(var(--pine-deep), #0d1612); color: #b5beb8; }
+/* the footer, with a Christmas scene on campus on top of it: one size on every computer, smaller on phones, never cut off */
+html.xmas { --scene: 236px; }
+html.xmas .site-footer { position: relative; background: var(--pine-deep); color: #b5beb8; }
 html.xmas .site-footer .fine { border-top-color: #2b3d34; color: #8b9890; }
-.xm-trees { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: max(64px, 7.5vw); pointer-events: none; overflow: hidden; }
-.xm-trees svg { display: block; width: 100%; height: 100%; }
-html.xmas main { padding-bottom: calc(max(64px, 7.5vw) + 2rem); }
+.xm-scene { position: absolute; left: 0; right: 0; bottom: calc(100% - 2px); height: var(--scene); pointer-events: none; overflow: hidden; }
+.xm-scene svg { display: block; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: var(--scene); width: auto; max-width: none; }
+html.xmas main { padding-bottom: calc(var(--scene) + 1rem); }
 html.xmas main:has(> .join) { padding-bottom: 0; }
-html.xmas .join-inner { padding-bottom: calc(max(64px, 7.5vw) + 2.5rem); }
+html.xmas .join-inner { padding-bottom: calc(var(--scene) + 1rem); }
+.xm-puff { animation: xm-puff 5s ease-in-out infinite; }
+@keyframes xm-puff { 50% { transform: translateY(-3px); opacity: 0.45; } }
 .spark { animation: xm-twinkle 3s ease-in-out infinite; animation-delay: calc(-1 * var(--d)); }
-
-/* ---------- the Advent calendar: a house in ink, its windows the days ---------- */
-.xm-calendar .band-head .meta { font-size: 0.8125rem; }
-.xm-calendar .feature { display: flex; flex-direction: column; gap: 0.6rem; }
-.xm-calendar .feature .story { flex: 1 1 auto; height: auto; }
-.xm-calendar .list { justify-content: center; }
-.xm-house { --line: 1.5px; max-width: 42rem; width: 100%; margin-inline: auto; border-bottom: var(--line) solid var(--ink); padding-inline: 2.5%; }
-.xm-roof { display: block; width: 105.26%; max-width: none; margin: 0 -2.63% -1px; overflow: visible; }
-.xm-roof path { fill: none; stroke: var(--ink); stroke-width: 1.5px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.xm-roof .xm-fill { fill: var(--paper); }
-.xm-walls { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: clamp(0.7rem, 1.6vw, 1.15rem) clamp(0.6rem, 2vw, 1.6rem); padding: clamp(0.9rem, 2vw, 1.4rem) clamp(0.8rem, 2.4vw, 1.7rem) 0; border-inline: var(--line) solid var(--ink); }
-.xm-day { appearance: none; position: relative; aspect-ratio: 5 / 6; padding: 0; border: 1px solid #d3cfc6; background: var(--paper); color: #a8a39a; font: 500 0.875rem/1 var(--font-ui); font-variant-numeric: tabular-nums; cursor: default; transition: background 0.15s, color 0.15s; }
-.xm-day.open { border: var(--line) solid var(--ink); color: var(--ink); cursor: pointer; }
-.xm-day.open:hover { background: var(--ink); color: var(--paper); }
-.xm-day[aria-pressed='true'], .xm-day[aria-pressed='true']:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
-.xm-door { grid-column: 1 / -1; justify-self: center; width: clamp(2.6rem, 9%, 3.4rem); aspect-ratio: 5 / 8; border-bottom: 0; margin-top: 0.2rem; }
-.xm-door.open { border-bottom: 0; }
-.xm-door::after { content: ''; position: absolute; right: 14%; top: 58%; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
-/* one rule, not two, between the print edition and the calendar */
-html.xmas .band:has(+ .xm-calendar) { padding-bottom: 0.5rem; }
-html.xmas .band:has(+ .xm-calendar) .print-callout { border-bottom: 0; }
-.xm-calendar .caption { max-width: 42rem; width: 100%; margin-inline: auto; }
 
 @media (max-width: 767px) { html.xmas .site-header { border-bottom: 0; } .xm-lights { border-top: 2px solid var(--berry); box-shadow: inset 0 2px 0 var(--paper), inset 0 4px 0 var(--pine); height: 55px; margin-top: 0; } }
 @media (max-width: 599px) {
-  .xm-walls { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  html.xmas { --scene: 150px; }
   .xm-cap::before { height: 22px; top: -8px; background-size: 310px 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .xm-snow { display: none; } }
 @media print {
-  .xm-snow, .xm-lights, .xm-calendar, .xm-trees, .xm-toggle, .xm-cap::before { display: none !important; }
+  .xm-snow, .xm-lights, .xm-scene, .xm-toggle, .xm-cap::before { display: none !important; }
   html.xmas body::before { display: none; }
 }

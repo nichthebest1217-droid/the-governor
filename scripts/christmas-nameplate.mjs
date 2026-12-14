@@ -62,8 +62,33 @@ async function draw({ file, out, lead, width, letters, most, hats }) {
     + await snow(file, letters[0], letters[1], 1, most) + '</g></svg>';
   const full = await sharp({ create: { width: base.width, height: h, channels: 3, background: '#ffffff' } })
     .composite([{ input: brand(file), left: 0, top: lead }, { input: Buffer.from(art), left: 0, top: 0 }]).png().toBuffer();
+  if (hats) await sharp(full).toFile(brand('christmas/nameplate.png')); // full size, for the lion below; not kept
   const info = await sharp(full).resize({ width }).webp({ quality: 82, effort: 6, smartSubsample: true }).toFile(brand(out));
   console.log(out, info.width + 'x' + info.height, Math.round(info.size / 1024) + ' KB');
 }
 await draw({ file: 'nameplate.webp', out: 'christmas/nameplate.webp', lead: 72, width: 2480, letters: [600, 3200], most: 17, hats: true });
 await draw({ file: 'wordmark.webp', out: 'christmas/wordmark.webp', lead: 26, width: 1200, letters: [0, 2538], most: 17, hats: false });
+
+/** The left lion by himself, hat on, with nothing behind him: he trims the tree in the footer (christmas.js mirrors him for the other side). */
+async function lion(out, height) {
+  const src = sharp(brand('christmas/nameplate.png')).extract({ left: 0, top: 0, width: 552, height: 429 }).removeAlpha();
+  const { data, info } = await src.raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info, rgba = Buffer.alloc(w * h * 4), white = (i) => Math.min(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
+  // Paper is what can be reached from the edge, and any white left inside him below the hat's fur.
+  const paper = new Uint8Array(w * h), queue = [];
+  const fur = (x, y) => x > 95 && x < 330 && y < 168; // the hat: its outline is grey, so there only clear white counts
+  const reach = (i) => { if (!paper[i] && white(i) > (fur(i % w, Math.floor(i / w)) ? 120 : 70)) { paper[i] = 1; queue.push(i); } };
+  for (let x = 0; x < w; x++) { reach(x); reach((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { reach(y * w); reach(y * w + w - 1); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!fur(x, y) && white(y * w + x) > 200) reach(y * w + x);
+  while (queue.length) { const i = queue.pop(), x = i % w; if (x > 0) reach(i - 1); if (x < w - 1) reach(i + 1); if (i >= w) reach(i - w); if (i < w * (h - 1)) reach(i + w); }
+  for (let i = 0; i < w * h; i++) {
+    const a = paper[i] ? 255 - white(i) : 255;
+    for (let c = 0; c < 3; c++) rgba[i * 4 + c] = a ? Math.max(0, Math.min(255, Math.round((data[i * 3 + c] - (255 - a)) * 255 / a))) : 0;
+    rgba[i * 4 + 3] = a < 14 ? 0 : a;
+  }
+  const file = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } }).trim().resize({ height }).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(brand(out));
+  console.log(out, file.width + 'x' + file.height, Math.round(file.size / 1024) + ' KB');
+}
+await lion('christmas/lion.webp', 230);
+await import('node:fs').then((fs) => fs.unlinkSync(brand('christmas/nameplate.png')));
