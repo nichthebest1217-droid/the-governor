@@ -691,22 +691,24 @@ export function openPdf(src: ByteSource, zlib: Zlib): Pdf {
   }
 
   const looks: Record<number, PictureLook | null> = {};
-  /** What a picture looks like; null when it cannot be read (a progressive JPEG, for instance). */
+  /**
+   * What a picture looks like; null when it cannot be read (a progressive JPEG, for instance). Of a picture sharper
+   * than any meme only the transparency is read: going through its pixels takes Apps Script too long.
+   */
   function look(id: number): PictureLook | null {
     if (id in looks) return looks[id];
     let out: PictureLook | null = null;
     try {
       const st = pictureStream(id);
-      const pic = st ? stored(st) : null;
-      const gray = !pic ? null : 'jpeg' in pic ? jpegGray(pic.jpeg) : pixelsGray(pic.w, pic.h, pic.channels, pic.px);
-      if (st && gray) {
-        let clear = gray.clear;
-        if (pic && 'jpeg' in pic) { // its transparency is a picture of its own
-          const sm = resolve(st.dict.SMask);
-          if (isStream(sm) && num(resolve(sm.dict.BitsPerComponent), 8) === 8 && !sm.inline && nameOf(resolve(sm.dict.Filter)) === 'FlateDecode') clear = shareBelow(decoded(sm), 16);
+      if (st) {
+        const mask = resolve(st.dict.SMask);
+        const clear = isStream(mask) && num(resolve(mask.dict.BitsPerComponent), 8) === 8 ? shareBelow(decoded(mask), 16) : 0;
+        if (num(resolve(st.dict.Width)) * num(resolve(st.dict.Height)) > 2500000) out = { clear, lettering: 0, flat: 0 };
+        else {
+          const pic = stored(st);
+          const gray = !pic ? null : 'jpeg' in pic ? jpegGray(pic.jpeg) : pixelsGray(pic.w, pic.h, pic.channels, pic.px);
+          if (gray) { const small = shrink(gray); out = { clear, lettering: letteringOf(small), flat: flatness(small) }; }
         }
-        const small = shrink(gray);
-        out = { clear, lettering: letteringOf(small), flat: flatness(small) };
       }
     } catch (err) { out = null; }
     looks[id] = out;
@@ -873,7 +875,7 @@ export function openPdf(src: ByteSource, zlib: Zlib): Pdf {
 // ---------------------------------------------------------------------------------------------
 // Looking at a picture (only its brightness): enough to tell a photo from a meme, a chart or clip art
 
-interface Gray { w: number; h: number; px: Uint8Array; clear: number }
+interface Gray { w: number; h: number; px: Uint8Array }
 
 const shareBelow = (px: Uint8Array, level: number) => { let n = 0; for (let i = 0; i < px.length; i++) if (px[i] < level) n++; return px.length ? n / px.length : 0; };
 
@@ -882,13 +884,12 @@ function pixelsGray(w: number, h: number, channels: number, px: Uint8Array): Gra
   const out = new Uint8Array(w * h);
   const colour = channels > 2;
   const hasAlpha = channels === 2 || channels === 4;
-  let clear = 0;
   for (let i = 0, o = 0; i < out.length; i++, o += channels) {
     let v = colour ? 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2] : px[o];
-    if (hasAlpha) { const a = px[o + channels - 1]; if (a < 16) clear++; v = 255 + ((v - 255) * a) / 255; }
+    if (hasAlpha) v = 255 + ((v - 255) * px[o + channels - 1]) / 255;
     out[i] = Math.round(v);
   }
-  return { w, h, px: out, clear: out.length ? clear / out.length : 0 };
+  return { w, h, px: out };
 }
 
 /** A large picture at about 600 pixels, so that lettering is measured at one size. */
@@ -902,7 +903,7 @@ function shrink(g: Gray): Gray {
     for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) sum += g.px[(y * k + dy) * g.w + x * k + dx];
     px[y * w + x] = Math.round(sum / (k * k));
   }
-  return { w, h, px, clear: g.clear };
+  return { w, h, px };
 }
 
 /** The share of rows that cross five or more light strokes with dark on both sides, as a line of letters does. */
@@ -1074,10 +1075,10 @@ function jpegGray(b: Uint8Array): Gray | null {
       }
     }
   }
-  if (wide === w) return { w, h, px: px.subarray(0, w * h), clear: 0 };
+  if (wide === w) return { w, h, px: px.subarray(0, w * h) };
   const out = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) out.set(px.subarray(y * wide, y * wide + w), y * w);
-  return { w, h, px: out, clear: 0 };
+  return { w, h, px: out };
 }
 
 // ---------------------------------------------------------------------------------------------
