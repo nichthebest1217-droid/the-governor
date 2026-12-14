@@ -13,6 +13,10 @@
 .gm-credit { margin-block: 2rem 1rem; font: 400 0.8125rem/1.6 var(--font-ui); color: var(--ink-faint); }
 .gm-credit a, .gm-note a, .gm-say a { color: var(--accent-ink); text-underline-offset: 0.2em; }
 
+/* a short heading, so the board is on the screen with it */
+.gm-head { padding-block: 1.6rem 1rem; margin-bottom: 1.5rem; }
+.gm-head h1 { font-size: var(--step-4); margin-top: 0.45rem; }
+.gm-head p { margin-top: 0.4rem; font-size: 1.0625rem; max-width: 46rem; }
 .gm-play { max-width: 46rem; margin-inline: auto; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .gm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.1rem; margin-top: 1.25rem; min-height: 2.75rem; }
 .gm-bar [hidden] { display: none; }

@@ -693,7 +693,9 @@
       if (push && run && run.history) {
         try { run.history.push({ p: path }, { p: path }); } catch (e) { /* inside an embed the address bar belongs to the page around it */ }
       }
-      if (push) global.scrollTo(0, 0);
+      // A game opens with its board in view, every other page at the top.
+      const top = push && doc.querySelector('[data-game]') ? doc.getElementById('main').getBoundingClientRect().top + global.scrollY : 0;
+      if (push) global.scrollTo({ top: top, behavior: 'instant' });
     }
 
     function hydrate() {

@@ -168,7 +168,7 @@
   const band = (link) => '<section class="wrap band" aria-labelledby="games-head"><div class="band-head"><h2 id="games-head">' + link('/games/', 'Mini Games') + '</h2>' + link('/games/', 'All games', ' class="more-link"') + '</div>' + cards(link) + '</section>';
 
   function page(slug, h) {
-    const head = (kicker, title, text) => '<header class="page-head">' + kicker + '<h1>' + esc(title) + '</h1><p>' + esc(text) + '</p></header>';
+    const head = (kicker, title, text) => '<header class="page-head' + (slug ? ' gm-head' : '') + '">' + kicker + '<h1>' + esc(title) + '</h1><p>' + esc(text) + '</p></header>';
     if (!slug) {
       return { title: 'Mini Games', main: '<div class="wrap">' + head('<span class="kicker">Play</span>', 'Mini Games', 'Short games about The Governor’s Academy: its history, its rink, its pigeon and its newspaper.') + cards(h.link)
         + '<p class="gm-credit">The history in these games comes from ' + source('/', 'The Governor’s Academy Archives') + ', kept by the Pescosolido Library.</p></div>' };

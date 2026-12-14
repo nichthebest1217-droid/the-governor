@@ -452,6 +452,10 @@ figcaption, .caption { font: 400 0.75rem/1.45 var(--font-ui); color: var(--ink-f
 .gm-credit { margin-block: 2rem 1rem; font: 400 0.8125rem/1.6 var(--font-ui); color: var(--ink-faint); }
 .gm-credit a, .gm-note a, .gm-say a { color: var(--accent-ink); text-underline-offset: 0.2em; }
 
+/* a short heading, so the board is on the screen with it */
+.gm-head { padding-block: 1.6rem 1rem; margin-bottom: 1.5rem; }
+.gm-head h1 { font-size: var(--step-4); margin-top: 0.45rem; }
+.gm-head p { margin-top: 0.4rem; font-size: 1.0625rem; max-width: 46rem; }
 .gm-play { max-width: 46rem; margin-inline: auto; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .gm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.1rem; margin-top: 1.25rem; min-height: 2.75rem; }
 .gm-bar [hidden] { display: none; }
@@ -969,7 +973,7 @@ GovernorChristmasArt = { nameplate: 'data:image/webp;base64,UklGRtzUAABXRUJQVlA4
   const band = (link) => '<section class="wrap band" aria-labelledby="games-head"><div class="band-head"><h2 id="games-head">' + link('/games/', 'Mini Games') + '</h2>' + link('/games/', 'All games', ' class="more-link"') + '</div>' + cards(link) + '</section>';
 
   function page(slug, h) {
-    const head = (kicker, title, text) => '<header class="page-head">' + kicker + '<h1>' + esc(title) + '</h1><p>' + esc(text) + '</p></header>';
+    const head = (kicker, title, text) => '<header class="page-head' + (slug ? ' gm-head' : '') + '">' + kicker + '<h1>' + esc(title) + '</h1><p>' + esc(text) + '</p></header>';
     if (!slug) {
       return { title: 'Mini Games', main: '<div class="wrap">' + head('<span class="kicker">Play</span>', 'Mini Games', 'Short games about The Governor’s Academy: its history, its rink, its pigeon and its newspaper.') + cards(h.link)
         + '<p class="gm-credit">The history in these games comes from ' + source('/', 'The Governor’s Academy Archives') + ', kept by the Pescosolido Library.</p></div>' };
@@ -1921,7 +1925,9 @@ GovernorChristmasArt = { nameplate: 'data:image/webp;base64,UklGRtzUAABXRUJQVlA4
       if (push && run && run.history) {
         try { run.history.push({ p: path }, { p: path }); } catch (e) { /* inside an embed the address bar belongs to the page around it */ }
       }
-      if (push) global.scrollTo(0, 0);
+      // A game opens with its board in view, every other page at the top.
+      const top = push && doc.querySelector('[data-game]') ? doc.getElementById('main').getBoundingClientRect().top + global.scrollY : 0;
+      if (push) global.scrollTo({ top: top, behavior: 'instant' });
     }
 
     function hydrate() {

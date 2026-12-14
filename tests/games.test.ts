@@ -98,6 +98,7 @@ test('the pages: a section in the menu, on the front page, and one page for each
   for (const g of G.GAMES) {
     const page = app.render('/games/' + g.slug + '/', {});
     assert.equal(page.title, g.title + ' | The Governor');
+    assert.ok(page.html.includes('gm-head') && !all.html.includes('gm-head'), 'the short heading is for the boards');
     assert.ok(page.html.includes('data-game="' + g.slug + '"') && all.html.includes('data-route="/games/' + g.slug + '/"') && home.includes('data-route="/games/' + g.slug + '/"'), g.slug);
   }
   assert.equal(app.render('/games/nothing-here/', {}).kind, 'not-found');
